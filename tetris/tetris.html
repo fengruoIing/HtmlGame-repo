@@ -55,41 +55,34 @@ canvas{display:block}
 ::selection{background:rgba(60,229,255,.26);color:#fff}
 
 /* ————— ambient backdrop ————— */
-.backdrop{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+.backdrop{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:strict;transform:translateZ(0);
   background:
     radial-gradient(900px 500px at 50% -10%,rgba(70,103,255,.16),transparent 64%),
     radial-gradient(700px 480px at 10% 55%,rgba(60,229,255,.075),transparent 62%),
     radial-gradient(760px 520px at 92% 60%,rgba(255,79,216,.07),transparent 64%),
     linear-gradient(180deg,#04060d 0%,#070c19 55%,#050810 100%);
 }
-.stars{position:absolute;inset:0;opacity:.66;
+.stars{position:absolute;inset:0;opacity:.58;
   background-image:
     radial-gradient(circle,rgba(255,255,255,.7) 0 1px,transparent 1.4px),
-    radial-gradient(circle,rgba(108,231,255,.46) 0 1px,transparent 1.4px),
-    radial-gradient(circle,rgba(255,255,255,.22) 0 1px,transparent 1.2px);
-  background-size:293px 271px,419px 383px,173px 157px;
-  background-position:20px 36px,110px 151px,54px 82px;
-  mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.6) 68%,transparent 100%);
+    radial-gradient(circle,rgba(108,231,255,.46) 0 1px,transparent 1.4px);
+  background-size:293px 271px,419px 383px;
+  background-position:20px 36px,110px 151px;
 }
-.orb{position:absolute;border-radius:50%;opacity:.5}
+.orb{position:absolute;border-radius:50%;opacity:.45}
 .orb-a{width:460px;height:460px;left:-190px;top:22%;background:radial-gradient(circle,rgba(0,229,255,.32),transparent 68%)}
 .orb-b{width:540px;height:540px;right:-230px;top:14%;background:radial-gradient(circle,rgba(213,0,249,.2),transparent 70%)}
 .orb-c{width:620px;height:340px;left:50%;bottom:-260px;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(62,107,255,.2),transparent 66%)}
-.planegrid{position:absolute;left:50%;bottom:-13%;width:160%;height:50%;transform:translateX(-50%) perspective(620px) rotateX(64deg);
-  transform-origin:center top;opacity:.24;
+.planegrid{position:absolute;left:0;right:0;bottom:0;height:34%;opacity:.18;
   background:
-    repeating-linear-gradient(90deg,rgba(80,188,255,.38) 0 1px,transparent 1px 72px),
-    repeating-linear-gradient(0deg,rgba(94,133,255,.28) 0 1px,transparent 1px 58px);
-  mask-image:radial-gradient(ellipse at 50% 0%,#000 0%,rgba(0,0,0,.5) 46%,transparent 75%);
+    linear-gradient(180deg,rgba(4,6,13,.95) 0%,transparent 32%,rgba(4,6,13,.85) 100%),
+    repeating-linear-gradient(90deg,rgba(80,188,255,.28) 0 1px,transparent 1px 64px),
+    repeating-linear-gradient(0deg,rgba(94,133,255,.22) 0 1px,transparent 1px 36px);
 }
 .horizon{position:absolute;left:0;right:0;bottom:34%;height:1px;opacity:.45;
-  background:linear-gradient(90deg,transparent,rgba(60,229,255,.62) 28%,rgba(140,107,255,.5) 72%,transparent);
-  box-shadow:0 0 24px rgba(60,229,255,.34)}
-.scanlines{position:absolute;inset:0;opacity:.26;
-  background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
-.noise{position:absolute;inset:0;opacity:.022;
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='2' seed='8'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>")}
-.vignette{position:absolute;inset:0;background:radial-gradient(125% 90% at 50% 38%,transparent 52%,rgba(0,0,0,.62) 100%)}
+  background:linear-gradient(90deg,transparent,rgba(60,229,255,.62) 28%,rgba(140,107,255,.5) 72%,transparent)}
+.scanlines,.noise{display:none}
+.vignette{position:absolute;inset:0;background:radial-gradient(125% 90% at 50% 38%,transparent 56%,rgba(0,0,0,.55) 100%)}
 body.performance-mode .noise,
 body.performance-mode .scanlines,
 body.performance-mode .board-scan{display:none}
@@ -142,7 +135,7 @@ body.performance-mode .hero-t{animation:none}
 .card{position:relative;border:1px solid var(--line);border-radius:var(--radius);
   background:linear-gradient(148deg,rgba(15,24,43,.9),rgba(6,11,23,.93));
   box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.035);
-  overflow:hidden;flex:none}
+  overflow:hidden;flex:none;contain:layout style}
 .card::before{content:"";position:absolute;left:18%;right:18%;top:0;height:1px;pointer-events:none;
   background:linear-gradient(90deg,transparent,rgba(160,238,255,.32),transparent)}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
@@ -232,35 +225,26 @@ body.performance-mode .hero-t{animation:none}
 .board-zone{width:100%;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
 .frame{position:relative;height:100%;max-height:720px;aspect-ratio:10/20;flex:none;
   border:1px solid rgba(100,221,255,.28);border-radius:18px;
-  background:linear-gradient(160deg,rgba(16,30,48,.94),rgba(4,8,16,.98));
-  box-shadow:0 0 0 1px rgba(3,8,18,.9),0 28px 90px rgba(0,0,0,.55),0 0 42px rgba(60,229,255,.075),inset 0 0 42px rgba(0,0,0,.62);
-  isolation:isolate;transition:border-color .35s,box-shadow .35s}
-.frame::before{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;z-index:7;
-  background:linear-gradient(145deg,rgba(255,255,255,.14),transparent 14%,transparent 82%,rgba(60,229,255,.15));
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
-  mask-composite:exclude;padding:1px}
-.frame.hot{border-color:rgba(255,79,216,.46);box-shadow:0 0 0 1px rgba(3,8,18,.9),0 28px 90px rgba(0,0,0,.55),0 0 34px rgba(255,79,216,.1),inset 0 0 42px rgba(0,0,0,.64)}
+  background:#050a13;
+  box-shadow:0 0 0 1px rgba(3,8,18,.9),0 24px 68px rgba(0,0,0,.52),0 0 32px rgba(60,229,255,.07);
+  isolation:isolate;contain:layout style;transition:border-color .3s}
+.frame.hot{border-color:rgba(255,79,216,.46)}
+.frame.danger{border-color:rgba(255,77,109,.55)}
 .frame::after{content:"";position:absolute;inset:-2px;border-radius:20px;pointer-events:none;z-index:4;opacity:0;
-  box-shadow:0 0 42px rgba(255,79,216,.28),0 0 92px rgba(140,107,255,.14);
+  box-shadow:0 0 38px rgba(255,79,216,.26),0 0 72px rgba(140,107,255,.12);
   transition:opacity .35s ease;will-change:opacity}
 .frame.hot::after{opacity:.75;animation:frameGlow 2.2s ease-in-out infinite}
-.frame.over{border-color:rgba(255,77,109,.45);box-shadow:0 0 0 1px rgba(3,8,18,.9),0 28px 90px rgba(0,0,0,.6),0 0 50px rgba(255,77,109,.12),inset 0 0 42px rgba(0,0,0,.68)}
-.frame.shake{animation:frameShake .16s cubic-bezier(.2,.7,.3,1) both}
-#boardCanvas{position:absolute;inset:0;width:100%;height:100%;border-radius:17px;touch-action:none;cursor:default;z-index:1}
-.board-glare{position:absolute;inset:0;border-radius:17px;pointer-events:none;z-index:2;
-  background:linear-gradient(132deg,rgba(255,255,255,.05),transparent 22%,transparent 76%,rgba(60,229,255,.025)),
-             radial-gradient(90% 28% at 50% 0%,rgba(60,229,255,.05),transparent 70%)}
-.board-scan{position:absolute;inset:0;border-radius:17px;pointer-events:none;z-index:3;opacity:.2;
-  background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+.frame.over{border-color:rgba(255,77,109,.45)}
+#boardCanvas{position:absolute;inset:0;width:100%;height:100%;border-radius:17px;touch-action:none;cursor:default;z-index:1;transform:translateZ(0)}
+.board-glare,.board-scan{display:none}
 .frame.soft-hidden #boardCanvas{filter:blur(13px) brightness(.42) saturate(.5)}
-.frame.soft-hidden .board-scan{opacity:.32}
 .corner{position:absolute;width:22px;height:22px;z-index:8;pointer-events:none;border-color:rgba(60,229,255,.52);transition:border-color .3s}
 .corner.tl{left:-5px;top:-5px;border-left:1px solid;border-top:1px solid;border-top-left-radius:7px}
 .corner.tr{right:-5px;top:-5px;border-right:1px solid;border-top:1px solid;border-top-right-radius:7px}
 .corner.bl{left:-5px;bottom:-5px;border-left:1px solid;border-bottom:1px solid;border-bottom-left-radius:7px}
 .corner.br{right:-5px;bottom:-5px;border-right:1px solid;border-bottom:1px solid;border-bottom-right-radius:7px}
 .frame.hot .corner{border-color:rgba(255,136,232,.62)}
-.frame.over .corner{border-color:rgba(255,77,109,.55)}
+.frame.danger .corner,.frame.over .corner{border-color:rgba(255,77,109,.65)}
 .underbar{flex:none;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px;
   font-family:var(--mono);font-size:8px;letter-spacing:.14em;color:var(--ink3);min-height:18px}
 .status-line{display:flex;align-items:center;gap:7px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -412,6 +396,7 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;bac
 .danger-btn{width:100%;height:31px;border:1px solid rgba(255,77,109,.17);border-radius:8px;color:rgba(255,157,176,.8);
   font-family:var(--mono);font-size:8px;letter-spacing:.08em;transition:.18s}
 .danger-btn:hover{border-color:rgba(255,77,109,.43);background:rgba(255,77,109,.07);color:#ff8da2}
+.danger-btn.confirm{border-color:rgba(255,77,109,.82);background:rgba(255,77,109,.18);color:#fff}
 .bind-list{display:flex;flex-direction:column;gap:1px}
 .bind-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:37px;border-bottom:1px solid rgba(139,174,232,.07)}
 .bind-row:last-child{border-bottom:0}
@@ -1436,7 +1421,7 @@ class GameEngine {
   softDropMs() { return Math.max(0.1, this.gravityMs() / clamp(this.softDropFactor || DEFAULT_SOFT_DROP_FACTOR, MIN_SOFT_DROP_FACTOR, MAX_SOFT_DROP_FACTOR)); }
 
   _spawn(type, { resetHold = true } = {}) {
-    const piece = { type, rot: 0, x: SPAWN_X[type], y: SPAWN_Y };
+    const piece = { type, rot: 0, x: SPAWN_X[type], y: SPAWN_Y, lowestY: SPAWN_Y };
     this.active = piece;
     this.gravityAcc = 0;
     this.lockTimer = 0;
@@ -1508,7 +1493,13 @@ class GameEngine {
         piece.y = ny;
         piece.rot = to;
         this.lastActionWasRotation = true;
-        this._resetLockFromManipulation(wasGrounded);
+        if (ny > piece.lowestY) {
+          piece.lowestY = ny;
+          this.lockResets = 0;
+          this.lockTimer = 0;
+        } else {
+          this._resetLockFromManipulation(wasGrounded);
+        }
         this.emit('rotate', { dir, from, to, kicked: i > 0, kick: [kx, ky], type: piece.type });
         return true;
       }
@@ -1523,8 +1514,12 @@ class GameEngine {
     const cells = SHAPES[piece.type][piece.rot];
     if (this.board.collides(cells, piece.x, piece.y + 1)) return false;
     piece.y++;
+    this.lastActionWasRotation = false;
     this.lockTimer = 0;
-    this.lockResets = 0;
+    if (piece.y > piece.lowestY) {
+      piece.lowestY = piece.y;
+      this.lockResets = 0;
+    }
     if (manual) this.score += 1;
     this.emit('descend', { manual, y: piece.y });
     return true;
@@ -1547,7 +1542,11 @@ class GameEngine {
       distance++;
       if (distance > ROWS + 2) break;
     }
-    this.score += distance * 2;
+    if (distance > 0) {
+      this.lastActionWasRotation = false;
+      this.score += distance * 2;
+      this.emit('score', { score: this.score, gain: distance * 2, source: 'hard' });
+    }
     this.lockResets = 0;
     this.lockTimer = 0;
     this.emit('harddrop', {
@@ -1876,13 +1875,13 @@ class CanvasRenderer {
     this.engine = engine;
     this.settings = settings;
     this.main = $('#boardCanvas');
-    this.ctx = this.main.getContext('2d');
+    this.ctx = this.main.getContext('2d', { alpha: false, desynchronized: true }) || this.main.getContext('2d', { alpha: false });
     this.frame = $('#boardFrame');
     this.holdCanvas = $('#holdCanvas');
     this.nextCanvas = $('#nextCanvas');
     this.mHoldCanvas = $('#mHoldCanvas');
     this.mNextCanvas = $('#mNextCanvas');
-    this.geometry = { cell: 20, ox: 0, oy: 0, w: 1, h: 1 };
+    this.geometry = { cell: 20, ox: 0, oy: 0, w: 1, h: 1, dpr: 1 };
     this._miniSig = '';
     this._lastRender = 0;
     this._lastFrameKey = '';
@@ -1896,6 +1895,8 @@ class CanvasRenderer {
     this.stackCanvas = null;
     this.stackCtx = null;
     this._stackRev = -1;
+    this._peakRev = -1;
+    this._stackPeak = 0;
     this.particles = Array.from({ length: 120 }, () => ({
       active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 1,
       size: 0.14, color: '#fff', rotation: 0, spin: 0, delay: 0, gravity: 0,
@@ -1906,7 +1907,9 @@ class CanvasRenderer {
     this.lockGlow = null;
     this.floats = [];
     this.time = 0;
-    this._shakeTimer = 0;
+    this.shakeAge = 1;
+    this.shakeDur = 0.14;
+    this._reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
     this._resizeObserver = null;
     this._resizeScheduled = false;
     this.bindEngine();
@@ -1989,11 +1992,11 @@ class CanvasRenderer {
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (isMain) {
-      const cell = Math.min(w / COLS, h / VISIBLE_ROWS);
+      const cell = Math.floor(Math.min(w / COLS, h / VISIBLE_ROWS) * dpr) / dpr;
       this.geometry = {
         w, h, cell,
-        ox: (w - cell * COLS) / 2,
-        oy: (h - cell * VISIBLE_ROWS) / 2,
+        ox: Math.round((w - cell * COLS) / 2),
+        oy: Math.round((h - cell * VISIBLE_ROWS) / 2),
         dpr,
       };
       if (changed || !this.bg) this.buildBackground();
@@ -2100,13 +2103,19 @@ class CanvasRenderer {
     x.fillStyle = railR;
     x.fillRect(ox + cell * (COLS - 0.36), oy, cell * 0.36, cell * VISIBLE_ROWS);
 
-    // inner vignette
+    // inner vignette + baked top inner fade
     const vig = x.createRadialGradient(ox + cell * 5, oy + cell * 9, cell * 3, ox + cell * 5, oy + cell * 10, cell * 12);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
     vig.addColorStop(0.7, 'rgba(0,0,0,.1)');
     vig.addColorStop(1, 'rgba(0,0,0,.38)');
     x.fillStyle = vig;
     x.fillRect(0, 0, w, h);
+
+    const topFade = x.createLinearGradient(0, 0, 0, cell * 1.2);
+    topFade.addColorStop(0, 'rgba(4,8,15,.38)');
+    topFade.addColorStop(1, 'rgba(4,8,15,0)');
+    x.fillStyle = topFade;
+    x.fillRect(0, 0, w, cell * 1.2);
 
     this.bg = c;
   }
@@ -2139,19 +2148,15 @@ class CanvasRenderer {
   }
 
   shake() {
-    const f = this.frame;
-    if (!f) return;
-    f.classList.remove('shake');
-    void f.offsetWidth;
-    f.classList.add('shake');
-    clearTimeout(this._shakeTimer);
-    this._shakeTimer = setTimeout(() => f.classList.remove('shake'), 180);
+    if (this._reducedMotion) return;
+    this.shakeAge = 0;
   }
 
   resetEffects() {
     this.trail = null;
     this.lockGlow = null;
     this.floats = [];
+    this.shakeAge = this.shakeDur;
     for (const p of this.particles) p.active = false;
     this.activeParticles = 0;
   }
@@ -2211,6 +2216,7 @@ class CanvasRenderer {
   update(dt) {
     const s = dt / 1000;
     this.time += s;
+    if (this.shakeAge < this.shakeDur) this.shakeAge += s;
     if (this.trail) {
       this.trail.age += s;
       if (this.trail.age > this.trail.duration) this.trail = null;
@@ -2240,13 +2246,29 @@ class CanvasRenderer {
     this.activeParticles = active;
   }
 
+  _refreshPeak() {
+    if (this._peakRev === this.engine.board.revision) return this._stackPeak;
+    this._peakRev = this.engine.board.revision;
+    const heights = this.engine.board.columnHeights();
+    let maxH = 0;
+    for (let i = 0; i < heights.length; i++) if (heights[i] > maxH) maxH = heights[i];
+    this._stackPeak = maxH;
+    return maxH;
+  }
+
   makeFrameKey(now) {
     const e = this.engine;
     const a = e.active;
-    let key = `${e.state}|${e.board.revision}|${this.settings.showGhost ? 1 : 0}|${a ? `${a.type}:${a.x},${a.y},${a.rot}` : '-'}`;
-    if (e.state !== 'paused' && (this.activeParticles || this.trail || this.lockGlow || this.floats.length)) key += `|fx${now}`;
+    const peak = this._refreshPeak();
+    const grounded = !!(a && e.state === 'playing' && e.isGrounded());
+    const lockBucket = grounded ? Math.min(20, Math.floor((e.lockTimer / LOCK_DELAY) * 20)) : -1;
+    let key = `${e.state}|${e.board.revision}|${this.settings.showGhost ? 1 : 0}|${a ? `${a.type}:${a.x},${a.y},${a.rot}` : '-'}|${lockBucket}`;
+    if (e.state !== 'paused' && (this.activeParticles || this.trail || this.lockGlow || this.floats.length || this.shakeAge < this.shakeDur)) key += `|fx${now}`;
     if (e.state === 'clearing') key += `|clear${Math.round(e.clearElapsed)}`;
     if (e.state === 'gameover') key += `|over${Math.min(60, Math.floor(e.overElapsed / 16))}`;
+    if (peak >= 16 && (e.state === 'playing' || e.state === 'clearing')) {
+      key += this.settings.performanceMode ? '|dg' : `|dg${Math.floor(this.time * 6)}`;
+    }
     if (a && e.state === 'playing') {
       const cells = SHAPES[a.type][a.rot];
       if (cells.every(([, dy]) => a.y + dy < HIDDEN)) key += `|in${Math.floor(this.time * 10)}`;
@@ -2264,6 +2286,12 @@ class CanvasRenderer {
     this._lastFrameKey = frameKey;
 
     const { w, h, cell, ox, oy, dpr } = this.geometry;
+    let sx = 0, sy = 0;
+    if (this.shakeAge < this.shakeDur) {
+      const k = 1 - this.shakeAge / this.shakeDur;
+      sy = Math.round(k * 3.2);
+      sx = Math.round(Math.sin(this.shakeAge * 90) * k * 1.4);
+    }
     const c = this.ctx;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.drawImage(this.bg, 0, 0, w, h);
@@ -2271,16 +2299,27 @@ class CanvasRenderer {
     const engine = this.engine;
     const state = engine.state;
     const active = engine.active;
+    const drawOx = ox + sx;
+    const drawOy = oy + sy;
 
     if (this._stackRev !== engine.board.revision) this.buildStackCache();
-    if (this.stackCanvas) c.drawImage(this.stackCanvas, 0, 0, w, h);
+    if (this.stackCanvas) c.drawImage(this.stackCanvas, sx, sy, w, h);
+
+    // high-stack danger warning at top gate
+    if (this._stackPeak >= 16 && (state === 'playing' || state === 'clearing')) {
+      const pulse = this.settings.performanceMode ? 0.55 : (0.38 + 0.32 * Math.sin(this.time * 7));
+      c.fillStyle = `rgba(255,77,109,${(0.22 * pulse).toFixed(3)})`;
+      c.fillRect(drawOx, drawOy, cell * COLS, cell * 1.15);
+      c.fillStyle = `rgba(255,95,126,${(0.75 * pulse).toFixed(3)})`;
+      c.fillRect(drawOx, drawOy, cell * COLS, Math.max(2, cell * 0.08));
+    }
 
     // ghost first (behind the active piece)
     if (state === 'playing' && active && this.settings.showGhost) {
       const ghostY = engine.getGhostY();
       if (ghostY !== active.y) {
         const cells = engine.getCells({ ...active, y: ghostY });
-        this.drawGhost(c, cells, active.type, cell, ox, oy);
+        this.drawGhost(c, cells, active.type, cell, drawOx, drawOy);
       }
     }
 
@@ -2288,20 +2327,37 @@ class CanvasRenderer {
     if (state === 'playing' && active) {
       const typeId = TYPE_ID[active.type];
       const cells = engine.getCells(active);
+      const grounded = engine.isGrounded();
+      const lockRatio = grounded ? clamp(engine.lockTimer / LOCK_DELAY, 0, 1) : 0;
       const glow = this._glowSprites[typeId];
       c.save();
       c.globalCompositeOperation = 'lighter';
-      c.globalAlpha = 0.55;
+      c.globalAlpha = grounded ? 0.55 * (1 - lockRatio * 0.45) : 0.55;
       for (const { x, y } of cells) {
         if (y < HIDDEN) continue;
-        c.drawImage(glow, ox + (x - 0.34) * cell, oy + (y - HIDDEN - 0.34) * cell, cell * 1.68, cell * 1.68);
+        c.drawImage(glow, drawOx + (x - 0.34) * cell, drawOy + (y - HIDDEN - 0.34) * cell, cell * 1.68, cell * 1.68);
       }
       c.restore();
       for (const { x, y } of cells) {
         if (y < HIDDEN) continue;
-        c.drawImage(this._sprites[typeId], ox + x * cell, oy + (y - HIDDEN) * cell, cell, cell);
+        c.drawImage(this._sprites[typeId], drawOx + x * cell, drawOy + (y - HIDDEN) * cell, cell, cell);
       }
-      this.drawIncoming(c, active, cell, ox, oy);
+      // lock-delay visual dimming on grounded piece + bottom progress bar
+      if (grounded && lockRatio > 0.02) {
+        c.fillStyle = `rgba(4,8,16,${(lockRatio * 0.42).toFixed(3)})`;
+        for (const { x, y } of cells) {
+          if (y < HIDDEN) continue;
+          c.fillRect(drawOx + x * cell + 1, drawOy + (y - HIDDEN) * cell + 1, cell - 2, cell - 2);
+        }
+        const barW = cell * COLS * (1 - lockRatio);
+        const barH = Math.max(2, Math.round(cell * 0.1));
+        const barY = drawOy + cell * VISIBLE_ROWS - barH;
+        c.fillStyle = 'rgba(4,8,16,.65)';
+        c.fillRect(drawOx, barY, cell * COLS, barH);
+        c.fillStyle = lockRatio > 0.7 ? '#ff4d6d' : (PALETTE[active.type]?.hi || '#a8f6ff');
+        c.fillRect(drawOx + (cell * COLS - barW) * 0.5, barY, barW, barH);
+      }
+      this.drawIncoming(c, active, cell, drawOx, drawOy);
     }
 
     // line clear flash
@@ -2311,57 +2367,53 @@ class CanvasRenderer {
       const fade = t < 72 ? 1 : Math.max(0, 1 - (t - 72) / (CLEAR_TIME - 72));
       for (const row of rows) {
         if (row < HIDDEN) continue;
-        const y = oy + (row - HIDDEN) * cell;
+        const y = drawOy + (row - HIDDEN) * cell;
         c.fillStyle = `rgba(238,252,255,${0.56 * fade})`;
-        c.fillRect(ox, y, cell * COLS, cell);
-        const tint = c.createLinearGradient(ox, 0, ox + cell * COLS, 0);
-        tint.addColorStop(0, `rgba(60,229,255,${0.1 * fade})`);
-        tint.addColorStop(0.5, `rgba(255,255,255,${0.08 * fade})`);
-        tint.addColorStop(1, `rgba(255,79,216,${0.1 * fade})`);
-        c.fillStyle = tint;
-        c.fillRect(ox, y, cell * COLS, cell);
+        c.fillRect(drawOx, y, cell * COLS, cell);
         c.fillStyle = `rgba(255,255,255,${0.82 * fade})`;
-        c.fillRect(ox, y + cell * 0.47, cell * COLS, Math.max(1, cell * 0.055));
+        c.fillRect(drawOx, y + cell * 0.47, cell * COLS, Math.max(1, cell * 0.055));
         c.fillStyle = `rgba(137,246,255,${0.46 * fade})`;
-        c.fillRect(ox, y + cell - Math.max(1, cell * 0.04), cell * COLS, Math.max(1, cell * 0.04));
+        c.fillRect(drawOx, y + cell - Math.max(1, cell * 0.04), cell * COLS, Math.max(1, cell * 0.04));
       }
     }
 
-    // lock glow
+    // lock glow (fast double-stroke without shadowBlur)
     if (this.lockGlow) {
       const alpha = Math.max(0, 1 - this.lockGlow.age / 0.17);
       const p = PALETTE[this.lockGlow.type] || PALETTE.I;
       c.save();
-      c.strokeStyle = `rgba(255,255,255,${alpha * 0.85})`;
+      if (!this.settings.performanceMode) {
+        c.strokeStyle = p.glow;
+        c.globalAlpha = alpha * 0.45;
+        c.lineWidth = Math.max(2, cell * 0.16);
+        for (const { x, y } of this.lockGlow.cells) {
+          if (y < HIDDEN) continue;
+          roundRectPath(c, drawOx + x * cell + 2, drawOy + (y - HIDDEN) * cell + 2, cell - 4, cell - 4, cell * 0.16);
+          c.stroke();
+        }
+      }
+      c.globalAlpha = alpha * 0.88;
+      c.strokeStyle = '#fff';
       c.lineWidth = Math.max(1, cell * 0.055);
-      c.shadowColor = p.glow;
-      c.shadowBlur = cell * 0.55 * alpha;
       for (const { x, y } of this.lockGlow.cells) {
         if (y < HIDDEN) continue;
-        roundRectPath(c, ox + x * cell + 2, oy + (y - HIDDEN) * cell + 2, cell - 4, cell - 4, cell * 0.16);
+        roundRectPath(c, drawOx + x * cell + 2, drawOy + (y - HIDDEN) * cell + 2, cell - 4, cell - 4, cell * 0.16);
         c.stroke();
       }
       c.restore();
     }
 
     // hard-drop light trail
-    if (this.trail) this.drawTrail(c, cell, ox, oy);
+    if (this.trail) this.drawTrail(c, cell, drawOx, drawOy);
 
     // particles
-    this.drawParticles(c, cell, ox, oy);
+    this.drawParticles(c, cell, drawOx, drawOy);
 
     // score floaters
-    this.drawFloats(c, cell, ox, oy);
+    this.drawFloats(c, cell, drawOx, drawOy);
 
     // stack overflow gray-out animation
-    if (state === 'gameover') this.drawGameOverTint(c, engine, cell, ox, oy);
-
-    // subtle top inner fade
-    const fade = c.createLinearGradient(0, 0, 0, cell * 1.2);
-    fade.addColorStop(0, 'rgba(4,8,15,.38)');
-    fade.addColorStop(1, 'rgba(4,8,15,0)');
-    c.fillStyle = fade;
-    c.fillRect(0, 0, w, cell * 1.2);
+    if (state === 'gameover') this.drawGameOverTint(c, engine, cell, drawOx, drawOy);
 
     this._lastRender = now;
   }
@@ -2447,22 +2499,31 @@ class CanvasRenderer {
 
   drawParticles(c, cell, ox, oy) {
     if (!this.activeParticles) return;
+    const dpr = this.geometry.dpr || 1;
+    const perf = !!this.settings.performanceMode;
     c.save();
     c.globalCompositeOperation = 'lighter';
     for (const p of this.particles) {
       if (!p.active || p.delay > 0) continue;
       const alpha = clamp(p.life / p.maxLife, 0, 1);
       const size = Math.max(1, p.size * cell);
-      c.save();
+      const px = ox + p.x * cell;
+      const py = oy + p.y * cell;
       c.fillStyle = p.color;
-      c.translate(ox + p.x * cell, oy + p.y * cell);
-      c.rotate(p.rotation);
-      c.globalAlpha = alpha * 0.14;
-      c.fillRect(-size * 0.95, -size * 0.95, size * 1.9, size * 1.9);
-      c.globalAlpha = alpha;
-      c.fillRect(-size / 2, -size / 2, size, size);
-      c.restore();
+      if (perf) {
+        c.globalAlpha = alpha;
+        c.fillRect(px - size * 0.5, py - size * 0.5, size, size);
+      } else {
+        const cos = Math.cos(p.rotation) * dpr;
+        const sin = Math.sin(p.rotation) * dpr;
+        c.setTransform(cos, sin, -sin, cos, px * dpr, py * dpr);
+        c.globalAlpha = alpha * 0.14;
+        c.fillRect(-size * 0.95, -size * 0.95, size * 1.9, size * 1.9);
+        c.globalAlpha = alpha;
+        c.fillRect(-size * 0.5, -size * 0.5, size, size);
+      }
     }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.restore();
   }
 
@@ -2470,18 +2531,23 @@ class CanvasRenderer {
     if (!this.floats.length) return;
     c.save();
     c.textAlign = 'center';
+    const mainFont = `800 ${Math.max(11, Math.round(cell * 0.66))}px "Cascadia Mono", Consolas, monospace`;
+    const subFont = `700 ${Math.max(7, Math.round(cell * 0.26))}px "Cascadia Mono", Consolas, monospace`;
     for (const f of this.floats) {
       const alpha = clamp(1 - Math.pow(f.age / f.life, 2), 0, 1);
+      const fx = ox + f.x * cell;
+      const fy = oy + f.y * cell;
+      c.font = mainFont;
+      c.globalAlpha = alpha * 0.7;
+      c.fillStyle = '#03070f';
+      c.fillText(f.text, fx + 1.5, fy + 1.5);
       c.globalAlpha = alpha;
       c.fillStyle = f.color;
-      c.shadowColor = f.color;
-      c.shadowBlur = cell * 0.5;
-      c.font = `800 ${Math.max(11, cell * 0.66)}px "Cascadia Mono", Consolas, monospace`;
-      c.fillText(f.text, ox + f.x * cell, oy + f.y * cell);
+      c.fillText(f.text, fx, fy);
       if (f.sub) {
+        c.font = subFont;
         c.globalAlpha = alpha * 0.72;
-        c.font = `700 ${Math.max(7, cell * 0.26)}px "Cascadia Mono", Consolas, monospace`;
-        c.fillText(f.sub, ox + f.x * cell, oy + (f.y - 0.42) * cell);
+        c.fillText(f.sub, fx, oy + (f.y - 0.42) * cell);
       }
     }
     c.restore();
@@ -2519,15 +2585,17 @@ class CanvasRenderer {
   }
 
   renderMiniCanvases() {
-    const queue = this.engine.pieces.peek(5);
+    const q = this.engine.pieces.queue;
     const held = this.engine.heldType;
-    const sig = `${held || '-'}|${queue.join('')}|${this.engine.state}|${this.holdCanvas?.width}x${this.holdCanvas?.height}|${this.nextCanvas?.width}x${this.nextCanvas?.height}|${this.mHoldCanvas?.width}x${this.mHoldCanvas?.height}|${this.mNextCanvas?.width}x${this.mNextCanvas?.height}`;
+    const qSig = `${q[0] || ''}${q[1] || ''}${q[2] || ''}${q[3] || ''}${q[4] || ''}`;
+    const sig = `${held || '-'}|${qSig}|${this.engine.state}|${this.holdCanvas?.width}x${this.holdCanvas?.height}|${this.nextCanvas?.width}x${this.nextCanvas?.height}|${this.mHoldCanvas?.width}x${this.mHoldCanvas?.height}|${this.mNextCanvas?.width}x${this.mNextCanvas?.height}`;
     if (sig === this._miniSig) return;
     this._miniSig = sig;
-    this.drawHoldCanvas(this.holdCanvas, held);
-    this.drawNextCanvas(this.nextCanvas, queue, false);
-    this.drawHoldCanvas(this.mHoldCanvas, held);
-    this.drawNextCanvas(this.mNextCanvas, queue, true);
+    const queue = this.engine.pieces.peek(5);
+    if (this.holdCanvas?.offsetParent !== null) this.drawHoldCanvas(this.holdCanvas, held);
+    if (this.nextCanvas?.offsetParent !== null) this.drawNextCanvas(this.nextCanvas, queue, false);
+    if (this.mHoldCanvas?.offsetParent !== null) this.drawHoldCanvas(this.mHoldCanvas, held);
+    if (this.mNextCanvas?.offsetParent !== null) this.drawNextCanvas(this.mNextCanvas, queue, true);
   }
 
   drawHoldCanvas(canvas, held) {
@@ -3094,13 +3162,14 @@ class InputManager {
           this.engine.move(dir);
           g.anchorX += dir * threshold;
         }
-      } else if (dy > 11) {
-        if (!g.soft) {
+      } else if (dy > Math.max(16, g.cell * 0.55)) {
+        const dt = performance.now() - g.startTime;
+        if (!g.soft && (dt >= 140 || dy > g.cell * 1.35)) {
           g.soft = true;
           this.gestureSoft = true;
           this.engine.softDropStep();
         }
-        this.gestureSoft = true;
+        if (g.soft) this.gestureSoft = true;
       }
     }, { passive: false });
 
@@ -3110,13 +3179,13 @@ class InputManager {
       const dt = performance.now() - g.startTime;
       const dx = g.dx;
       const dy = g.dy;
-      const quickDown = dy > g.cell * 1.15 && dt < 300 && dy > Math.abs(dx) * 1.15;
+      const quickDown = !g.horizontal && dy > g.cell * 1.15 && dt < 280 && dy > Math.abs(dx) * 1.15;
       this.gesture = null;
       this.gestureSoft = false;
       if (this.engine.state !== 'playing') return;
       if (!g.moved && dt < 320) {
         this.engine.rotate(1);
-      } else if (quickDown && !g.horizontal && dt < 260) {
+      } else if (quickDown) {
         this.engine.hardDrop();
       }
     };
@@ -3133,6 +3202,21 @@ class InputManager {
 /* ============================================================
    07 · UI / persistence interface
    ============================================================ */
+const STATUS_TEXT_MAP = {
+  ready: 'SYSTEM READY // 等待启动',
+  playing: 'RUNNING // 矩阵构建中',
+  clearing: 'CLEARING // 行解析中',
+  paused: 'PAUSED // 计时器已冻结',
+  gameover: 'TERMINATED // 矩阵溢出',
+};
+const HINT_TEXT_MAP = {
+  ready: 'ENTER 启动 · ←→ 移动 · ↑ 旋转',
+  playing: 'P 暂停 · R 重开 · C 暂存',
+  clearing: 'LINE CLEAR // 200MS',
+  paused: 'P / ESC 继续',
+  gameover: 'ENTER 重开',
+};
+
 class AppUI {
   constructor(app) {
     this.app = app;
@@ -3295,28 +3379,69 @@ class AppUI {
   }
 
   update(force = false) {
+    if (force) this._last = {};
+    const L = this._last;
     const e = this.engine;
     const s = this.settings;
     const best = Math.max(s.highScore, e.score);
-    this.setText(this.refs.score, formatScore(e.score));
-    this.setText(this.refs.best, formatScore(best));
-    this.setText(this.refs.level, pad2(e.level));
-    this.setText(this.refs.lines, pad2(e.lines));
-    this.setText(this.refs.time, formatTime(e.runTimeMs));
-    this.setText(this.refs.mScore, formatScore(e.score));
-    this.setText(this.refs.mLevel, pad2(e.level));
-    this.setText(this.refs.mLines, e.lines);
-    this.setText(this.refs.readyBest, formatScore(Math.max(s.highScore, e.state === 'ready' ? 0 : e.score)));
-    const gm = e.gravityMs();
-    const gravityText = gm >= 100 ? `${(gm / 1000).toFixed(2)} s` : gm >= 10 ? `${gm.toFixed(1)} ms` : `${gm.toFixed(2)} ms`;
-    this.setText(this.refs.gravity, gravityText);
-    this.setText(this.refs.pieces, e.piecesPlaced);
-    this.setText(this.refs.reset, `${e.active ? e.lockResets : 0} / ${MAX_LOCK_RESETS}`);
-    const heights = e.board.columnHeights();
-    const profileSig = heights.join(',');
-    if (this._last.profileSig !== profileSig) {
-      this._last.profileSig = profileSig;
+    if (L.score !== e.score) {
+      L.score = e.score;
+      const fmtScore = formatScore(e.score);
+      this.setText(this.refs.score, fmtScore);
+      this.setText(this.refs.mScore, fmtScore);
+    }
+    if (L.best !== best) {
+      L.best = best;
+      this.setText(this.refs.best, formatScore(best));
+    }
+    const readyBestVal = Math.max(s.highScore, e.state === 'ready' ? 0 : e.score);
+    if (L.readyBest !== readyBestVal) {
+      L.readyBest = readyBestVal;
+      this.setText(this.refs.readyBest, formatScore(readyBestVal));
+    }
+    if (L.level !== e.level) {
+      L.level = e.level;
+      const lv = pad2(e.level);
+      this.setText(this.refs.level, lv);
+      this.setText(this.refs.mLevel, lv);
+      const gm = e.gravityMs();
+      const gravityText = gm >= 100 ? `${(gm / 1000).toFixed(2)} s` : gm >= 10 ? `${gm.toFixed(1)} ms` : `${gm.toFixed(2)} ms`;
+      this.setText(this.refs.gravity, gravityText);
+    }
+    if (L.lines !== e.lines || L.progLevel !== e.level) {
+      L.lines = e.lines;
+      L.progLevel = e.level;
+      this.setText(this.refs.lines, pad2(e.lines));
+      this.setText(this.refs.mLines, e.lines);
+      const atMax = e.level >= MAX_LEVEL;
+      const inLevel = atMax ? 10 : e.lines % 10;
+      const pct = atMax ? 100 : inLevel * 10;
+      if (L.progress !== pct) {
+        this.refs.progressFill.style.width = `${pct}%`;
+        L.progress = pct;
+      }
+      this.setText(this.refs.progressLabel, atMax ? 'MAX LEVEL // 20' : `NEXT LV.${pad2(e.level + 1)}`);
+      this.setText(this.refs.progressCount, atMax ? 'MAX' : `${pad2(inLevel)} / 10`);
+    }
+    const sec = Math.floor(e.runTimeMs / 1000);
+    if (L.sec !== sec) {
+      L.sec = sec;
+      this.setText(this.refs.time, formatTime(e.runTimeMs));
+    }
+    if (L.pieces !== e.piecesPlaced) {
+      L.pieces = e.piecesPlaced;
+      this.setText(this.refs.pieces, e.piecesPlaced);
+    }
+    const resets = e.active ? e.lockResets : 0;
+    if (L.resets !== resets) {
+      L.resets = resets;
+      this.setText(this.refs.reset, `${resets} / ${MAX_LOCK_RESETS}`);
+    }
+    if (L.boardRev !== e.board.revision) {
+      L.boardRev = e.board.revision;
+      const heights = e.board.columnHeights();
       const peak = Math.min(VISIBLE_ROWS, Math.max(0, ...heights));
+      L.peak = peak;
       this.setText(this.refs.profilePeak, `${pad2(peak)} / ${VISIBLE_ROWS}`);
       this.profileSpans.forEach((bar, i) => {
         const h = clamp(heights[i] || 0, 0, VISIBLE_ROWS);
@@ -3325,65 +3450,66 @@ class AppUI {
         bar.classList.toggle('hot', h >= 15);
       });
     }
-
-    const comboText = e.combo > 1 ? `×${e.combo}` : '—';
-    const b2bText = e.b2b > 1 ? `×${e.b2b}` : e.b2b === 1 ? 'ARMED' : '—';
-    this.setText(this.refs.combo, comboText);
-    this.setText(this.refs.mCombo, comboText);
-    this.setText(this.refs.b2b, b2bText);
-    this.refs.comboChip.classList.toggle('hot', e.combo > 1);
-    this.refs.b2bChip.classList.toggle('hot', e.b2b > 1);
-    this.setText(this.refs.sessionMaxCombo, e.maxCombo);
-
-    const atMax = e.level >= MAX_LEVEL;
-    const inLevel = atMax ? 10 : e.lines % 10;
-    const pct = atMax ? 100 : inLevel * 10;
-    if (this._last.progress !== pct) {
-      this.refs.progressFill.style.width = `${pct}%`;
-      this._last.progress = pct;
+    if (L.combo !== e.combo) {
+      L.combo = e.combo;
+      const comboText = e.combo > 1 ? `×${e.combo}` : '—';
+      this.setText(this.refs.combo, comboText);
+      this.setText(this.refs.mCombo, comboText);
+      this.refs.comboChip.classList.toggle('hot', e.combo > 1);
     }
-    this.setText(this.refs.progressLabel, atMax ? 'MAX LEVEL // 20' : `NEXT LV.${pad2(e.level + 1)}`);
-    this.setText(this.refs.progressCount, atMax ? 'MAX' : `${pad2(inLevel)} / 10`);
+    if (L.b2b !== e.b2b) {
+      L.b2b = e.b2b;
+      const b2bText = e.b2b > 1 ? `×${e.b2b}` : e.b2b === 1 ? 'ARMED' : '—';
+      this.setText(this.refs.b2b, b2bText);
+      this.refs.b2bChip.classList.toggle('hot', e.b2b > 1);
+    }
+    if (L.maxCombo !== e.maxCombo) {
+      L.maxCombo = e.maxCombo;
+      this.setText(this.refs.sessionMaxCombo, e.maxCombo);
+    }
 
     const held = e.heldType;
-    this.setText(this.refs.holdEmpty, held ? '' : 'EMPTY');
-    this.refs.holdEmpty.style.display = held ? 'none' : '';
     const holdLocked = !!held && !e.canHold;
-    this.refs.holdCard.classList.toggle('used', holdLocked);
-    this.refs.mHoldSlot.classList.toggle('used', holdLocked);
+    if (L.held !== held || L.holdLocked !== holdLocked) {
+      L.held = held;
+      L.holdLocked = holdLocked;
+      this.setText(this.refs.holdEmpty, held ? '' : 'EMPTY');
+      this.refs.holdEmpty.style.display = held ? 'none' : '';
+      this.refs.holdCard.classList.toggle('used', holdLocked);
+      this.refs.mHoldSlot.classList.toggle('used', holdLocked);
+    }
 
-    const showHot = (e.combo > 1 || e.b2b > 1) && (e.state === 'playing' || e.state === 'clearing');
-    this.refs.frame.classList.toggle('hot', showHot);
+    const activeState = e.state === 'playing' || e.state === 'clearing';
+    const showHot = (e.combo > 1 || e.b2b > 1) && activeState;
+    const showDanger = (L.peak || 0) >= 16 && activeState;
+    if (L.showHot !== showHot) {
+      L.showHot = showHot;
+      this.refs.frame.classList.toggle('hot', showHot);
+    }
+    if (L.showDanger !== showDanger) {
+      L.showDanger = showDanger;
+      this.refs.frame.classList.toggle('danger', showDanger);
+    }
 
-    const statusMap = {
-      ready: 'SYSTEM READY // 等待启动',
-      playing: 'RUNNING // 矩阵构建中',
-      clearing: 'CLEARING // 行解析中',
-      paused: 'PAUSED // 计时器已冻结',
-      gameover: 'TERMINATED // 矩阵溢出',
-    };
-    const hintMap = {
-      ready: 'ENTER 启动 · ←→ 移动 · ↑ 旋转',
-      playing: 'P 暂停 · R 重开 · C 暂存',
-      clearing: 'LINE CLEAR // 200MS',
-      paused: 'P / ESC 继续',
-      gameover: 'ENTER 重开',
-    };
-    this.setText(this.refs.status, statusMap[e.state] || '');
-    this.setText(this.refs.underbarHint, hintMap[e.state] || '');
+    if (L.state !== e.state) {
+      L.state = e.state;
+      this.setText(this.refs.status, STATUS_TEXT_MAP[e.state] || '');
+      this.setText(this.refs.underbarHint, HINT_TEXT_MAP[e.state] || '');
+    }
 
     this.updateSoundUI();
     this.updatePauseButtons(e.state);
-    if (force) this._last = { progress: pct };
   }
 
   bumpScore() {
     const el = this.refs.score;
     el.classList.remove('score-bump');
-    void el.offsetWidth;
-    el.classList.add('score-bump');
     clearTimeout(this._bumpTimer);
-    this._bumpTimer = setTimeout(() => el.classList.remove('score-bump'), 280);
+    cancelAnimationFrame(this._bumpRaf);
+    this._bumpRaf = requestAnimationFrame(() => {
+      el.classList.add('score-bump');
+      this._bumpTimer = setTimeout(() => el.classList.remove('score-bump'), 280);
+    });
   }
 
   showClear(p) {
@@ -3418,10 +3544,12 @@ class AppUI {
     toast.className = classes.join(' ');
     this.refs.toastTitle.textContent = title;
     this.refs.toastSub.textContent = sub;
-    void toast.offsetWidth;
-    toast.classList.add('show');
     clearTimeout(this._toastTimer);
-    this._toastTimer = setTimeout(() => toast.classList.remove('show'), 1520);
+    cancelAnimationFrame(this._toastRaf);
+    this._toastRaf = requestAnimationFrame(() => {
+      toast.classList.add('show');
+      this._toastTimer = setTimeout(() => toast.classList.remove('show'), 1520);
+    });
   }
 
   updateSoundUI() {
@@ -3667,6 +3795,19 @@ class AppUI {
   }
 
   resetRecords() {
+    const btn = this.refs.resetRecordsBtn || (this.refs.resetRecordsBtn = $('[data-action="reset-records"]'));
+    if (!this._resetArmed) {
+      this._resetArmed = true;
+      if (btn) {
+        btn.classList.add('confirm');
+        btn.textContent = '再次点击确认清除（3秒内）';
+      }
+      this.setSaveState('⚠ 再次点击以确认清除历史记录', true);
+      clearTimeout(this._resetArmTimer);
+      this._resetArmTimer = setTimeout(() => this.cancelResetArm(), 3000);
+      return;
+    }
+    this.cancelResetArm();
     const s = this.app.settings;
     s.highScore = 0;
     s.maxLines = 0;
@@ -3676,6 +3817,16 @@ class AppUI {
     this.refreshRecordViews();
     this.update(true);
     this.setSaveState('● 历史记录已清除', false, true);
+  }
+
+  cancelResetArm() {
+    this._resetArmed = false;
+    clearTimeout(this._resetArmTimer);
+    const btn = this.refs.resetRecordsBtn || $('[data-action="reset-records"]');
+    if (btn) {
+      btn.classList.remove('confirm');
+      btn.textContent = '清除历史最高记录';
+    }
   }
 
   showSettingsPanel() {
@@ -3690,6 +3841,7 @@ class AppUI {
 
   hideSettingsPanel() {
     this.cancelBinding(false);
+    this.cancelResetArm();
     this.bindingCapture = null;
     this.refs.settingsModal.classList.remove('open');
     this.refs.settingsModal.setAttribute('aria-hidden', 'true');
@@ -4182,11 +4334,13 @@ window.__TETRIS = {
     if (opts.active) {
       const a = opts.active;
       const type = PIECE_TYPES.includes(a.type) ? a.type : 'T';
+      const y = Number.isFinite(a.y) ? a.y : SPAWN_Y;
       e.active = {
         type,
         rot: Number.isInteger(a.rot) ? ((a.rot % 4) + 4) % 4 : 0,
         x: Number.isFinite(a.x) ? a.x : SPAWN_X[type],
-        y: Number.isFinite(a.y) ? a.y : SPAWN_Y,
+        y,
+        lowestY: Number.isFinite(a.lowestY) ? a.lowestY : y,
       };
     }
     app.lastRunRecord = false;
