@@ -889,6 +889,10 @@ body[data-state="paused"] .ic-play{display:block}
             <div class="toggle-copy"><b>合成音效</b><span>Web Audio 实时合成，无素材加载</span></div>
             <label class="switch"><input type="checkbox" id="soundToggle" checked aria-label="音效开关"><span class="sr-only">音效</span></label>
           </div>
+          <div class="slider-row">
+            <div class="slider-head"><label class="slider-name" for="volumeRange">VOL <b>音效音量</b></label><span class="slider-val"><span id="volumeVal">70</span><small>%</small></span></div>
+            <input type="range" id="volumeRange" min="0" max="100" step="5" value="70" aria-label="音效音量">
+          </div>
           <div class="toggle-row">
             <div class="toggle-copy"><b>流畅模式</b><span>降低内部渲染密度与粒子量，优先稳定帧率</span></div>
             <label class="switch"><input type="checkbox" id="performanceToggle" aria-label="流畅模式开关"><span class="sr-only">流畅模式</span></label>
@@ -1022,7 +1026,7 @@ function loadSave() {
   const defaults = {
     highScore: 0, maxLines: 0, maxCombo: 0,
     das: 150, arr: 30, softDropFactor: DEFAULT_SOFT_DROP_FACTOR,
-    showGhost: true, muted: false,
+    showGhost: true, muted: false, volume: 70,
     performanceMode: false,
     keybinds: defaultKeybinds(),
   };
@@ -1041,6 +1045,7 @@ function loadSave() {
     }
     if (typeof data.showGhost === 'boolean') out.showGhost = data.showGhost;
     if (typeof data.muted === 'boolean') out.muted = data.muted;
+    if (Number.isFinite(Number(data.volume))) out.volume = clamp(Math.round(Number(data.volume)), 0, 100);
     if (typeof data.performanceMode === 'boolean') out.performanceMode = data.performanceMode;
     if (data.keybinds && typeof data.keybinds === 'object') {
       for (const action of ACTION_ORDER) {
@@ -1068,6 +1073,7 @@ function persistSave(settings) {
       softDropFactor: settings.softDropFactor,
       showGhost: settings.showGhost,
       muted: settings.muted,
+      volume: settings.volume,
       performanceMode: !!settings.performanceMode,
       keybinds: settings.keybinds,
     }));
@@ -2692,14 +2698,15 @@ class CanvasRenderer {
    05 · Web Audio synthesizer — no audio assets
    ============================================================ */
 class SoundSynth {
-  constructor(muted = false) {
+  constructor(muted = false, volumePct = 70) {
     this.ctx = null;
     this.master = null;
+    this.compressor = null;
     this.noiseBuffer = null;
     this.muted = !!muted;
     this._lastMoveAt = 0;
     this._lastRotateAt = 0;
-    this.volume = 0.26;
+    this.volume = clamp(Number(volumePct ?? 70), 0, 100) / 100;
   }
 
   unlock() {
@@ -2711,12 +2718,35 @@ class SoundSynth {
         this.ctx = new AC();
         this.master = this.ctx.createGain();
         this.master.gain.value = this.volume;
-        this.master.connect(this.ctx.destination);
+        this.compressor = this.ctx.createDynamicsCompressor();
+        this.compressor.threshold.value = -10;
+        this.compressor.knee.value = 12;
+        this.compressor.ratio.value = 6;
+        this.compressor.attack.value = 0.003;
+        this.compressor.release.value = 0.12;
+        this.master.connect(this.compressor).connect(this.ctx.destination);
         this._makeNoise();
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     } catch (err) {
       console.warn('Audio unavailable:', err);
+    }
+  }
+
+  _ensureReady() {
+    if (this.muted || this.volume <= 0) return false;
+    if (!this.ctx) this.unlock();
+    if (!this.ctx || !this.master) return false;
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    return true;
+  }
+
+  setVolume(volumePct) {
+    this.volume = clamp(Number(volumePct), 0, 100) / 100;
+    if (this.master && this.ctx) {
+      const t = this.ctx.currentTime;
+      this.master.gain.cancelScheduledValues(t);
+      this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, t, 0.015);
     }
   }
 
@@ -2741,8 +2771,8 @@ class SoundSynth {
 
   get available() { return !!this.ctx && this.ctx.state !== 'closed'; }
 
-  _tone(freq, dur, { type = 'sine', vol = 0.045, when = 0, slideTo = null, attack = 0.004, release = 0.06 } = {}) {
-    if (!this.ctx || !this.master || this.muted) return;
+  _tone(freq, dur, { type = 'sine', vol = 0.24, when = 0, slideTo = null, attack = 0.004, release = 0.06 } = {}) {
+    if (!this._ensureReady()) return;
     const ctx = this.ctx;
     const t = ctx.currentTime + when;
     const osc = ctx.createOscillator();
@@ -2752,14 +2782,14 @@ class SoundSynth {
     if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + attack);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dur, attack + 0.01));
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dur, attack + 0.015));
     osc.connect(gain).connect(this.master);
     osc.start(t);
     osc.stop(t + dur + release);
   }
 
-  _noise(dur, { vol = 0.035, when = 0, cutoff = 900, type = 'lowpass' } = {}) {
-    if (!this.ctx || !this.master || !this.noiseBuffer || this.muted) return;
+  _noise(dur, { vol = 0.22, when = 0, cutoff = 900, type = 'lowpass' } = {}) {
+    if (!this._ensureReady() || !this.noiseBuffer) return;
     const ctx = this.ctx;
     const t = ctx.currentTime + when;
     const src = ctx.createBufferSource();
@@ -2780,29 +2810,29 @@ class SoundSynth {
     const t = performance.now();
     if (t - this._lastMoveAt < 18) return;
     this._lastMoveAt = t;
-    this._tone(420, 0.025, { type: 'sine', vol: 0.028, attack: 0.002 });
+    this._tone(440, 0.032, { type: 'triangle', vol: 0.16, attack: 0.002 });
   }
 
   rotate() {
     const t = performance.now();
     if (t - this._lastRotateAt < 24) return;
     this._lastRotateAt = t;
-    this._tone(350, 0.045, { type: 'triangle', vol: 0.04, slideTo: 580, attack: 0.003 });
+    this._tone(360, 0.055, { type: 'triangle', vol: 0.24, slideTo: 620, attack: 0.003 });
   }
 
   hardDrop(distance = 1) {
-    const v = distance > 0 ? 1 : 0.5;
-    this._tone(120, 0.09, { type: 'square', vol: 0.035 * v, slideTo: 40, attack: 0.002 });
-    this._noise(0.075, { vol: 0.055 * v, cutoff: 1200 });
+    const v = distance > 0 ? 1 : 0.6;
+    this._tone(135, 0.1, { type: 'triangle', vol: 0.34 * v, slideTo: 42, attack: 0.002 });
+    this._noise(0.08, { vol: 0.28 * v, cutoff: 1350 });
   }
 
   lock() {
-    this._tone(170, 0.035, { type: 'sine', vol: 0.018, slideTo: 100, attack: 0.002 });
+    this._tone(180, 0.045, { type: 'sine', vol: 0.16, slideTo: 95, attack: 0.002 });
   }
 
   hold() {
-    this._tone(520, 0.07, { type: 'triangle', vol: 0.03, slideTo: 700, attack: 0.006 });
-    this._tone(780, 0.08, { type: 'sine', vol: 0.018, when: 0.045, attack: 0.006 });
+    this._tone(520, 0.075, { type: 'triangle', vol: 0.22, slideTo: 700, attack: 0.005 });
+    this._tone(780, 0.085, { type: 'sine', vol: 0.16, when: 0.045, attack: 0.005 });
   }
 
   lineClear(payload) {
@@ -2813,51 +2843,55 @@ class SoundSynth {
     const n = clamp(count + (payload.perfect ? 2 : 1), 2, 6);
     for (let i = 0; i < n; i++) {
       const freq = root * ratios[Math.min(i + 1, ratios.length - 1)];
-      this._tone(freq, 0.24 - i * 0.015, {
+      this._tone(freq, 0.26 - i * 0.015, {
         type: i % 2 === 0 ? 'triangle' : 'sine',
-        vol: 0.036 / Math.sqrt(i + 1),
+        vol: 0.28 / Math.sqrt(i + 1),
         when: i * 0.035,
         attack: 0.006,
       });
     }
     if (count === 4) {
-      this._tone(root * 2, 0.3, { type: 'sine', vol: 0.018, when: 0.075 });
-      this._noise(0.12, { vol: 0.012, cutoff: 2600, type: 'highpass' });
+      this._tone(root * 2, 0.32, { type: 'sine', vol: 0.2, when: 0.075 });
+      this._noise(0.12, { vol: 0.12, cutoff: 2600, type: 'highpass' });
     }
     if (payload.perfect) {
       for (let i = 0; i < 4; i++) {
-        this._tone(root * 3 * Math.pow(2, i / 12), 0.34, {
-          type: 'sine', vol: 0.014, when: 0.12 + i * 0.055,
+        this._tone(root * 3 * Math.pow(2, i / 12), 0.36, {
+          type: 'sine', vol: 0.18, when: 0.12 + i * 0.055,
         });
       }
     }
   }
 
   levelUp() {
-    [523.25, 659.25, 783.99].forEach((f, i) => {
-      this._tone(f, 0.16, { type: 'triangle', vol: 0.032, when: i * 0.08, attack: 0.005 });
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      this._tone(f, 0.18, { type: 'triangle', vol: 0.24, when: i * 0.075, attack: 0.005 });
     });
   }
 
   gameOver() {
-    this._tone(240, 0.72, { type: 'sawtooth', vol: 0.03, slideTo: 48, when: 0.02, attack: 0.02 });
-    this._tone(120, 0.55, { type: 'sine', vol: 0.03, slideTo: 36, when: 0.16, attack: 0.03 });
-    this._noise(0.4, { vol: 0.015, cutoff: 400 });
+    this._tone(240, 0.72, { type: 'sawtooth', vol: 0.22, slideTo: 48, when: 0.02, attack: 0.02 });
+    this._tone(120, 0.55, { type: 'sine', vol: 0.26, slideTo: 36, when: 0.16, attack: 0.03 });
+    this._noise(0.4, { vol: 0.14, cutoff: 420 });
   }
 
   start() {
     [392, 523.25, 659.25].forEach((f, i) => {
-      this._tone(f, 0.12, { type: 'sine', vol: 0.026, when: i * 0.06, attack: 0.005 });
+      this._tone(f, 0.14, { type: 'triangle', vol: 0.22, when: i * 0.06, attack: 0.005 });
     });
   }
 
   pause(paused) {
-    if (paused) this._tone(420, 0.12, { type: 'sine', vol: 0.026, slideTo: 260, attack: 0.005 });
-    else this._tone(260, 0.1, { type: 'sine', vol: 0.026, slideTo: 430, attack: 0.005 });
+    if (paused) this._tone(420, 0.12, { type: 'sine', vol: 0.2, slideTo: 260, attack: 0.005 });
+    else this._tone(260, 0.1, { type: 'sine', vol: 0.2, slideTo: 430, attack: 0.005 });
   }
 
   deny() {
-    this._tone(150, 0.055, { type: 'square', vol: 0.014, slideTo: 115, attack: 0.002 });
+    this._tone(150, 0.065, { type: 'square', vol: 0.14, slideTo: 110, attack: 0.002 });
+  }
+
+  preview() {
+    this._tone(587.33, 0.075, { type: 'triangle', vol: 0.22, slideTo: 783.99, attack: 0.004 });
   }
 }
 
@@ -3283,6 +3317,8 @@ class AppUI {
       softDropLabel: $('#softDropLabel'),
       ghostToggle: $('#ghostToggle'),
       soundToggle: $('#soundToggle'),
+      volumeRange: $('#volumeRange'),
+      volumeVal: $('#volumeVal'),
       performanceToggle: $('#performanceToggle'),
       recordHigh: $('#recordHigh'),
       recordLines: $('#recordLines'),
@@ -3653,6 +3689,15 @@ class AppUI {
     this.refs.soundToggle?.addEventListener('change', e => {
       this.app.setMuted(!e.target.checked);
     });
+    this.refs.volumeRange?.addEventListener('input', e => {
+      const vol = clamp(Math.round(Number(e.target.value)), 0, 100);
+      this.setText(this.refs.volumeVal, vol);
+      this.app.setVolume(vol, false);
+    });
+    this.refs.volumeRange?.addEventListener('change', e => {
+      const vol = clamp(Math.round(Number(e.target.value)), 0, 100);
+      this.app.setVolume(vol, true);
+    });
     this.refs.performanceToggle?.addEventListener('change', e => {
       this.app.setPerformanceMode(e.target.checked);
     });
@@ -3675,6 +3720,8 @@ class AppUI {
     this.setText(this.refs.softVal, this.settings.softDropFactor);
     this.refs.ghostToggle.checked = !!this.settings.showGhost;
     this.refs.soundToggle.checked = !this.settings.muted;
+    if (this.refs.volumeRange) this.refs.volumeRange.value = this.settings.volume;
+    this.setText(this.refs.volumeVal, this.settings.volume);
     if (this.refs.performanceToggle) this.refs.performanceToggle.checked = !!this.settings.performanceMode;
     this.updateSoftDropLabel();
     this.refreshRecordViews();
@@ -3876,7 +3923,7 @@ class App {
     this.pieces = new PieceSystem();
     this.engine = new GameEngine(this.board, this.pieces);
     this.engine.softDropFactor = this.settings.softDropFactor;
-    this.sound = new SoundSynth(this.settings.muted);
+    this.sound = new SoundSynth(this.settings.muted, this.settings.volume);
     this.lastRunRecord = false;
     this.isModalOpen = false;
     this.modalReturnFocus = null;
@@ -4012,12 +4059,29 @@ class App {
   setMuted(muted) {
     this.settings.muted = !!muted;
     this.sound.setMuted(this.settings.muted);
-    if (!this.settings.muted) this.sound.unlock();
+    if (!this.settings.muted) {
+      this.sound.unlock();
+      this.sound.preview();
+    }
     persistSave(this.settings);
     this.ui.updateSoundUI();
     if (this.isModalOpen) {
       this.ui.flashSave(this.settings.muted ? '音效已关闭' : '音效已开启');
     }
+  }
+
+  setVolume(volumePct, preview = false) {
+    const vol = clamp(Math.round(Number(volumePct)), 0, 100);
+    this.settings.volume = vol;
+    this.sound.setVolume(vol);
+    if (vol > 0 && this.settings.muted) {
+      this.settings.muted = false;
+      this.sound.setMuted(false);
+      this.ui.updateSoundUI();
+    }
+    if (preview && !this.settings.muted && vol > 0) this.sound.preview();
+    persistSave(this.settings);
+    if (this.isModalOpen) this.ui.flashSave(`音效音量已设为 ${vol}%`);
   }
 
   setPerformanceMode(enabled) {
