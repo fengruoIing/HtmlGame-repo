@@ -389,6 +389,11 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;bac
 .switch input{position:absolute;opacity:0;pointer-events:none}
 .switch:has(input:checked){border-color:rgba(60,229,255,.42);background:rgba(36,174,199,.22)}
 .switch:has(input:checked)::after{transform:translateX(17px);background:var(--cyan);box-shadow:0 0 9px rgba(60,229,255,.6)}
+.track-pills{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 12px}
+.track-pill{height:28px;padding:0 6px;border:1px solid rgba(139,174,232,.18);border-radius:7px;background:rgba(8,14,27,.64);
+  font-family:var(--mono);font-size:8px;letter-spacing:.04em;color:var(--ink3);transition:.15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-pill:hover{border-color:var(--line-hi);color:var(--ink)}
+.track-pill.active{border-color:rgba(60,229,255,.55);background:rgba(60,229,255,.14);color:#d4fbff}
 .records-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:14px;margin-bottom:12px}
 .records-mini div{padding:8px;border-radius:8px;background:rgba(3,8,16,.45);border:1px solid rgba(139,174,232,.08)}
 .records-mini span{display:block;font-family:var(--mono);font-size:6px;letter-spacing:.1em;color:var(--ink3);margin-bottom:4px}
@@ -894,6 +899,19 @@ body[data-state="paused"] .ic-play{display:block}
             <input type="range" id="volumeRange" min="0" max="100" step="5" value="70" aria-label="音效音量">
           </div>
           <div class="toggle-row">
+            <div class="toggle-copy"><b>背景音乐</b><span>Web Audio 实时合成配乐，随等级微微加速</span></div>
+            <label class="switch"><input type="checkbox" id="bgmToggle" checked aria-label="背景音乐开关"><span class="sr-only">背景音乐</span></label>
+          </div>
+          <div class="track-pills" id="bgmTrackGroup" role="radiogroup" aria-label="背景音乐曲目">
+            <button type="button" class="track-pill active" data-bgm-track="korobeiniki">经典霓虹</button>
+            <button type="button" class="track-pill" data-bgm-track="neon">霓虹脉冲</button>
+            <button type="button" class="track-pill" data-bgm-track="drift">深空律动</button>
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><label class="slider-name" for="bgmVolumeRange">BGM <b>音乐音量</b></label><span class="slider-val"><span id="bgmVolumeVal">45</span><small>%</small></span></div>
+            <input type="range" id="bgmVolumeRange" min="0" max="100" step="5" value="45" aria-label="音乐音量">
+          </div>
+          <div class="toggle-row">
             <div class="toggle-copy"><b>流畅模式</b><span>降低内部渲染密度与粒子量，优先稳定帧率</span></div>
             <label class="switch"><input type="checkbox" id="performanceToggle" aria-label="流畅模式开关"><span class="sr-only">流畅模式</span></label>
           </div>
@@ -1027,6 +1045,7 @@ function loadSave() {
     highScore: 0, maxLines: 0, maxCombo: 0,
     das: 150, arr: 30, softDropFactor: DEFAULT_SOFT_DROP_FACTOR,
     showGhost: true, muted: false, volume: 70,
+    bgmEnabled: true, bgmTrack: 'korobeiniki', bgmVolume: 45,
     performanceMode: false,
     keybinds: defaultKeybinds(),
   };
@@ -1046,6 +1065,9 @@ function loadSave() {
     if (typeof data.showGhost === 'boolean') out.showGhost = data.showGhost;
     if (typeof data.muted === 'boolean') out.muted = data.muted;
     if (Number.isFinite(Number(data.volume))) out.volume = clamp(Math.round(Number(data.volume)), 0, 100);
+    if (typeof data.bgmEnabled === 'boolean') out.bgmEnabled = data.bgmEnabled;
+    if (['korobeiniki', 'neon', 'drift'].includes(data.bgmTrack)) out.bgmTrack = data.bgmTrack;
+    if (Number.isFinite(Number(data.bgmVolume))) out.bgmVolume = clamp(Math.round(Number(data.bgmVolume)), 0, 100);
     if (typeof data.performanceMode === 'boolean') out.performanceMode = data.performanceMode;
     if (data.keybinds && typeof data.keybinds === 'object') {
       for (const action of ACTION_ORDER) {
@@ -1074,6 +1096,9 @@ function persistSave(settings) {
       showGhost: settings.showGhost,
       muted: settings.muted,
       volume: settings.volume,
+      bgmEnabled: !!settings.bgmEnabled,
+      bgmTrack: settings.bgmTrack,
+      bgmVolume: settings.bgmVolume,
       performanceMode: !!settings.performanceMode,
       keybinds: settings.keybinds,
     }));
@@ -2697,16 +2722,105 @@ class CanvasRenderer {
 /* ============================================================
    05 · Web Audio synthesizer — no audio assets
    ============================================================ */
+function midiToHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+const BGM_TRACKS = {
+  korobeiniki: {
+    name: '经典霓虹',
+    bpm: 138,
+    leadType: 'square',
+    leadCutoff: 2100,
+    lead: [
+      76,0,71,72, 74,0,72,71, 69,0,69,72, 76,0,74,72,
+      71,0,0,72,  74,0,76,0,  72,0,69,0,  69,0,0,0,
+      0,74,0,77,  81,0,79,77, 76,0,0,72,  76,0,74,72,
+      71,0,71,72, 74,0,76,0,  72,0,69,0,  69,0,0,0,
+    ],
+    bass: [
+      40,52,40,52, 40,52,40,52, 45,57,45,57, 45,57,45,57,
+      44,56,44,56, 40,52,44,56, 45,57,45,57, 45,47,48,52,
+      50,62,50,62, 50,62,50,62, 45,57,45,57, 45,57,45,57,
+      44,56,44,56, 40,52,44,56, 45,57,45,57, 45,0,45,0,
+    ],
+    arp: [
+      64,68,71,68, 64,68,71,68, 60,64,69,64, 60,64,69,64,
+      59,64,68,64, 59,64,68,64, 60,64,69,64, 60,64,69,64,
+      62,65,69,65, 62,65,69,65, 60,64,69,64, 60,64,69,64,
+      59,64,68,64, 59,64,68,64, 60,64,69,64, 60,64,69,0,
+    ],
+    drums: true,
+  },
+  neon: {
+    name: '霓虹脉冲',
+    bpm: 130,
+    leadType: 'sawtooth',
+    leadCutoff: 1900,
+    lead: [
+      69,0,72,0, 76,0,72,74, 76,0,79,0, 76,0,0,0,
+      77,0,76,0, 72,0,69,0,  72,0,74,0, 71,0,0,0,
+      69,0,72,0, 76,0,79,0,  81,0,79,76, 74,0,0,0,
+      72,0,74,0, 76,0,74,72, 71,0,68,0, 69,0,0,0,
+    ],
+    bass: [
+      45,45,57,45, 45,45,57,45, 41,41,53,41, 41,41,53,41,
+      48,48,60,48, 48,48,60,48, 43,43,55,43, 43,43,55,43,
+      45,45,57,45, 45,45,57,45, 41,41,53,41, 41,41,53,41,
+      50,50,62,50, 50,50,62,50, 40,40,52,40, 44,44,56,44,
+    ],
+    arp: [
+      69,72,76,72, 69,72,76,72, 65,69,72,69, 65,69,72,69,
+      60,64,67,64, 60,64,67,64, 59,62,67,62, 59,62,67,62,
+      69,72,76,72, 69,72,76,72, 65,69,72,69, 65,69,72,69,
+      62,65,69,65, 62,65,69,65, 64,68,71,68, 64,68,71,68,
+    ],
+    drums: true,
+  },
+  drift: {
+    name: '深空律动',
+    bpm: 114,
+    leadType: 'triangle',
+    leadCutoff: 1500,
+    lead: [
+      74,0,0,77, 81,0,79,0, 77,0,0,74, 72,0,0,0,
+      70,0,0,74, 77,0,74,0, 72,0,0,69, 69,0,0,0,
+      74,0,77,0, 81,0,84,0, 81,0,79,77, 76,0,0,0,
+      77,0,74,0, 70,0,72,0, 73,0,69,0, 74,0,0,0,
+    ],
+    bass: [
+      38,0,50,0, 38,0,50,38, 46,0,58,0, 46,0,58,46,
+      41,0,53,0, 41,0,53,41, 48,0,60,0, 48,0,60,48,
+      38,0,50,0, 38,0,50,38, 46,0,58,0, 46,0,58,46,
+      43,0,55,0, 43,0,55,43, 45,0,57,0, 45,0,49,0,
+    ],
+    arp: [
+      62,65,69,74, 69,65,62,65, 58,62,65,70, 65,62,58,62,
+      65,69,72,77, 72,69,65,69, 60,64,67,72, 67,64,60,64,
+      62,65,69,74, 69,65,62,65, 58,62,65,70, 65,62,58,62,
+      55,58,62,67, 62,58,55,58, 57,61,64,69, 64,61,57,61,
+    ],
+    drums: false,
+  },
+};
+
 class SoundSynth {
-  constructor(muted = false, volumePct = 70) {
+  constructor(muted = false, volumePct = 70, bgmEnabled = true, bgmTrack = 'korobeiniki', bgmVolumePct = 45) {
     this.ctx = null;
     this.master = null;
+    this.bgmGain = null;
     this.compressor = null;
     this.noiseBuffer = null;
     this.muted = !!muted;
     this._lastMoveAt = 0;
     this._lastRotateAt = 0;
     this.volume = clamp(Number(volumePct ?? 70), 0, 100) / 100;
+    this.bgmEnabled = !!bgmEnabled;
+    this.bgmTrack = BGM_TRACKS[bgmTrack] ? bgmTrack : 'korobeiniki';
+    this.bgmVolume = clamp(Number(bgmVolumePct ?? 45), 0, 100) / 100;
+    this.bgmPlaying = false;
+    this.bgmLevel = 1;
+    this._bgmTimer = 0;
+    this._bgmStep = 0;
+    this._bgmNextTime = 0;
   }
 
   unlock() {
@@ -2718,18 +2832,157 @@ class SoundSynth {
         this.ctx = new AC();
         this.master = this.ctx.createGain();
         this.master.gain.value = this.volume;
+        this.bgmGain = this.ctx.createGain();
+        this.bgmGain.gain.value = this._effectiveBgmGain();
         this.compressor = this.ctx.createDynamicsCompressor();
         this.compressor.threshold.value = -10;
         this.compressor.knee.value = 12;
         this.compressor.ratio.value = 6;
         this.compressor.attack.value = 0.003;
         this.compressor.release.value = 0.12;
-        this.master.connect(this.compressor).connect(this.ctx.destination);
+        this.master.connect(this.compressor);
+        this.bgmGain.connect(this.compressor);
+        this.compressor.connect(this.ctx.destination);
         this._makeNoise();
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     } catch (err) {
       console.warn('Audio unavailable:', err);
+    }
+  }
+
+  _effectiveBgmGain() {
+    return (this.muted || !this.bgmEnabled) ? 0 : this.bgmVolume * 0.52;
+  }
+
+  _syncBgmGain() {
+    if (!this.bgmGain || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.bgmGain.gain.cancelScheduledValues(t);
+    this.bgmGain.gain.setTargetAtTime(this._effectiveBgmGain(), t, 0.04);
+  }
+
+  setBgmLevel(level) {
+    this.bgmLevel = clamp(Number(level) || 1, 1, MAX_LEVEL);
+  }
+
+  setBgmEnabled(enabled) {
+    this.bgmEnabled = !!enabled;
+    this._syncBgmGain();
+    if (!this.bgmEnabled) this.stopBgm();
+  }
+
+  setBgmTrack(track) {
+    if (!BGM_TRACKS[track]) return;
+    this.bgmTrack = track;
+    this._bgmStep = 0;
+  }
+
+  setBgmVolume(volumePct) {
+    this.bgmVolume = clamp(Number(volumePct), 0, 100) / 100;
+    this._syncBgmGain();
+  }
+
+  startBgm(reset = false) {
+    if (reset) this._bgmStep = 0;
+    if (this.muted || !this.bgmEnabled || this.bgmVolume <= 0) return;
+    this.unlock();
+    if (!this.ctx || !this.bgmGain) return;
+    this._syncBgmGain();
+    if (this.bgmPlaying) return;
+    this.bgmPlaying = true;
+    this._bgmNextTime = this.ctx.currentTime + 0.04;
+    this._bgmTimer = window.setInterval(() => this._scheduleBgm(), 50);
+  }
+
+  stopBgm() {
+    this.bgmPlaying = false;
+    if (this._bgmTimer) {
+      clearInterval(this._bgmTimer);
+      this._bgmTimer = 0;
+    }
+  }
+
+  _scheduleBgm() {
+    if (!this.bgmPlaying || !this.ctx || !this.bgmGain || this.muted || !this.bgmEnabled) return;
+    if (this.ctx.state === 'suspended') return;
+    const track = BGM_TRACKS[this.bgmTrack] || BGM_TRACKS.korobeiniki;
+    const speedMul = 1 + Math.min(0.2, (this.bgmLevel - 1) * 0.011);
+    const stepDur = 60 / (track.bpm * speedMul) / 2; // 8th-note step
+    const horizon = this.ctx.currentTime + 0.14;
+    if (this._bgmNextTime < this.ctx.currentTime - 0.2) {
+      this._bgmNextTime = this.ctx.currentTime + 0.03;
+    }
+    while (this._bgmNextTime < horizon) {
+      this._playBgmStep(track, this._bgmStep, this._bgmNextTime, stepDur);
+      this._bgmNextTime += stepDur;
+      this._bgmStep = (this._bgmStep + 1) % track.lead.length;
+    }
+  }
+
+  _bgmTone(freq, t, dur, { type = 'triangle', vol = 0.14, cutoff = 1800, attack = 0.008 } = {}) {
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoff, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dur, attack + 0.02));
+    osc.connect(filter).connect(gain).connect(this.bgmGain);
+    osc.start(t);
+    osc.stop(t + dur + 0.04);
+  }
+
+  _playBgmStep(track, step, t, stepDur) {
+    const lead = track.lead[step];
+    const bass = track.bass[step];
+    const arp = track.arp[step];
+    if (lead > 0) {
+      const nextLead = track.lead[(step + 1) % track.lead.length];
+      const holdDur = nextLead === 0 ? stepDur * 1.75 : stepDur * 0.88;
+      this._bgmTone(midiToHz(lead), t, holdDur, {
+        type: track.leadType, vol: 0.16, cutoff: track.leadCutoff, attack: 0.008,
+      });
+    }
+    if (bass > 0) {
+      this._bgmTone(midiToHz(bass), t, stepDur * 0.82, {
+        type: 'triangle', vol: 0.24, cutoff: 420, attack: 0.005,
+      });
+    }
+    if (arp > 0) {
+      this._bgmTone(midiToHz(arp), t, stepDur * 0.65, {
+        type: 'sine', vol: 0.075, cutoff: 2400, attack: 0.01,
+      });
+    }
+    if (track.drums) {
+      if (step % 4 === 0) {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(125, t);
+        osc.frequency.exponentialRampToValueAtTime(40, t + 0.09);
+        g.gain.setValueAtTime(0.26, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+        osc.connect(g).connect(this.bgmGain);
+        osc.start(t);
+        osc.stop(t + 0.13);
+      } else if (step % 4 === 2 && this.noiseBuffer) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'highpass';
+        flt.frequency.setValueAtTime(5200, t);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.07, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+        src.connect(flt).connect(g).connect(this.bgmGain);
+        src.start(t);
+        src.stop(t + 0.06);
+      }
     }
   }
 
@@ -2767,6 +3020,8 @@ class SoundSynth {
       this.master.gain.cancelScheduledValues(t);
       this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, t, 0.015);
     }
+    this._syncBgmGain();
+    if (this.muted) this.stopBgm();
   }
 
   get available() { return !!this.ctx && this.ctx.state !== 'closed'; }
@@ -3319,6 +3574,10 @@ class AppUI {
       soundToggle: $('#soundToggle'),
       volumeRange: $('#volumeRange'),
       volumeVal: $('#volumeVal'),
+      bgmToggle: $('#bgmToggle'),
+      bgmTrackGroup: $('#bgmTrackGroup'),
+      bgmVolumeRange: $('#bgmVolumeRange'),
+      bgmVolumeVal: $('#bgmVolumeVal'),
       performanceToggle: $('#performanceToggle'),
       recordHigh: $('#recordHigh'),
       recordLines: $('#recordLines'),
@@ -3602,6 +3861,15 @@ class AppUI {
     if (this.refs.soundToggle) this.refs.soundToggle.checked = !muted;
   }
 
+  updateBgmTrackUI() {
+    if (!this.refs.bgmTrackGroup) return;
+    for (const pill of $$('[data-bgm-track]', this.refs.bgmTrackGroup)) {
+      const active = pill.dataset.bgmTrack === this.settings.bgmTrack;
+      pill.classList.toggle('active', active);
+      pill.setAttribute('aria-checked', active ? 'true' : 'false');
+    }
+  }
+
   updatePauseButtons(state) {
     if (this._last.pauseState === state) return;
     this._last.pauseState = state;
@@ -3698,6 +3966,19 @@ class AppUI {
       const vol = clamp(Math.round(Number(e.target.value)), 0, 100);
       this.app.setVolume(vol, true);
     });
+    this.refs.bgmToggle?.addEventListener('change', e => {
+      this.app.setBgmEnabled(e.target.checked);
+    });
+    this.refs.bgmTrackGroup?.addEventListener('click', e => {
+      const pill = e.target.closest('[data-bgm-track]');
+      if (!pill) return;
+      this.app.setBgmTrack(pill.dataset.bgmTrack);
+    });
+    this.refs.bgmVolumeRange?.addEventListener('input', e => {
+      const vol = clamp(Math.round(Number(e.target.value)), 0, 100);
+      this.setText(this.refs.bgmVolumeVal, vol);
+      this.app.setBgmVolume(vol);
+    });
     this.refs.performanceToggle?.addEventListener('change', e => {
       this.app.setPerformanceMode(e.target.checked);
     });
@@ -3722,6 +4003,10 @@ class AppUI {
     this.refs.soundToggle.checked = !this.settings.muted;
     if (this.refs.volumeRange) this.refs.volumeRange.value = this.settings.volume;
     this.setText(this.refs.volumeVal, this.settings.volume);
+    if (this.refs.bgmToggle) this.refs.bgmToggle.checked = !!this.settings.bgmEnabled;
+    if (this.refs.bgmVolumeRange) this.refs.bgmVolumeRange.value = this.settings.bgmVolume;
+    this.setText(this.refs.bgmVolumeVal, this.settings.bgmVolume);
+    this.updateBgmTrackUI();
     if (this.refs.performanceToggle) this.refs.performanceToggle.checked = !!this.settings.performanceMode;
     this.updateSoftDropLabel();
     this.refreshRecordViews();
@@ -3923,7 +4208,13 @@ class App {
     this.pieces = new PieceSystem();
     this.engine = new GameEngine(this.board, this.pieces);
     this.engine.softDropFactor = this.settings.softDropFactor;
-    this.sound = new SoundSynth(this.settings.muted, this.settings.volume);
+    this.sound = new SoundSynth(
+      this.settings.muted,
+      this.settings.volume,
+      this.settings.bgmEnabled,
+      this.settings.bgmTrack,
+      this.settings.bgmVolume,
+    );
     this.lastRunRecord = false;
     this.isModalOpen = false;
     this.modalReturnFocus = null;
@@ -3948,11 +4239,18 @@ class App {
   bindEngine() {
     this.engine.on('statechange', ({ state, prev }) => {
       this.ui.syncState(state, prev);
-      if (state === 'paused' || state === 'ready' || state === 'gameover') this.input.releaseAll();
+      if (state === 'paused' || state === 'ready' || state === 'gameover') {
+        this.input.releaseAll();
+        this.sound.stopBgm();
+      } else if ((state === 'playing' || state === 'clearing') && prev === 'paused') {
+        this.sound.startBgm(false);
+      }
     });
     this.engine.on('start', () => {
       this.ui.onStart();
+      this.sound.setBgmLevel(1);
       this.sound.start();
+      this.sound.startBgm(true);
       this.lastTimestamp = performance.now();
     });
     this.engine.on('move', () => this.sound.move());
@@ -3966,7 +4264,10 @@ class App {
       this.sound.lineClear(payload);
       this.ui.showClear(payload);
     });
-    this.engine.on('levelup', () => this.sound.levelUp());
+    this.engine.on('levelup', ({ level }) => {
+      this.sound.setBgmLevel(level);
+      this.sound.levelUp();
+    });
     this.engine.on('gameover', summary => {
       this.recordRun(summary);
       this.sound.gameOver();
@@ -4062,12 +4363,55 @@ class App {
     if (!this.settings.muted) {
       this.sound.unlock();
       this.sound.preview();
+      if (this.engine.state === 'playing' || this.engine.state === 'clearing') {
+        this.sound.startBgm(false);
+      }
     }
     persistSave(this.settings);
     this.ui.updateSoundUI();
     if (this.isModalOpen) {
       this.ui.flashSave(this.settings.muted ? '音效已关闭' : '音效已开启');
     }
+  }
+
+  setBgmEnabled(enabled) {
+    this.settings.bgmEnabled = !!enabled;
+    this.sound.setBgmEnabled(this.settings.bgmEnabled);
+    if (this.settings.bgmEnabled && !this.settings.muted && (this.engine.state === 'playing' || this.engine.state === 'clearing')) {
+      this.sound.startBgm(false);
+    }
+    persistSave(this.settings);
+    if (this.isModalOpen) {
+      this.ui.flashSave(this.settings.bgmEnabled ? '背景音乐已开启' : '背景音乐已关闭');
+    }
+  }
+
+  setBgmTrack(track) {
+    if (!BGM_TRACKS[track]) return;
+    this.settings.bgmTrack = track;
+    this.sound.setBgmTrack(track);
+    this.ui.updateBgmTrackUI();
+    if (!this.settings.muted && this.settings.bgmEnabled) {
+      this.sound.unlock();
+      this.sound.preview();
+    }
+    persistSave(this.settings);
+    if (this.isModalOpen) {
+      this.ui.flashSave(`已切换曲目：${BGM_TRACKS[track].name}`);
+    }
+  }
+
+  setBgmVolume(volumePct) {
+    const vol = clamp(Math.round(Number(volumePct)), 0, 100);
+    this.settings.bgmVolume = vol;
+    this.sound.setBgmVolume(vol);
+    if (vol > 0 && !this.settings.bgmEnabled) {
+      this.settings.bgmEnabled = true;
+      this.sound.setBgmEnabled(true);
+      if (this.ui.refs.bgmToggle) this.ui.refs.bgmToggle.checked = true;
+    }
+    persistSave(this.settings);
+    if (this.isModalOpen) this.ui.flashSave(`音乐音量已设为 ${vol}%`);
   }
 
   setVolume(volumePct, preview = false) {
