@@ -192,6 +192,8 @@ body.performance-mode .hero-t{animation:none}
 .progress-info{display:flex;justify-content:space-between;gap:6px;font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;color:var(--ink3);margin-bottom:6px}
 .progress-track{height:3px;border-radius:3px;background:rgba(120,157,217,.13);overflow:hidden}
 .progress-fill{height:100%;width:0%;border-radius:inherit;background:linear-gradient(90deg,var(--cyan),var(--violet));box-shadow:0 0 10px rgba(60,229,255,.6);transition:width .3s ease}
+.progress-fill.overdrive{background:linear-gradient(90deg,#ffd166,#ff4fd8,#3ce5ff);box-shadow:0 0 14px rgba(255,79,216,.75);transition:width .08s linear}
+.progress-fill.dig{background:linear-gradient(90deg,#46f5a5,#3ce5ff);box-shadow:0 0 10px rgba(70,245,165,.55)}
 .chip-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:0 0 70px}
 .stat-chip{padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;border-radius:13px}
 .stat-chip .lbl{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;color:var(--ink3)}
@@ -234,6 +236,7 @@ body.performance-mode .hero-t{animation:none}
   box-shadow:0 0 0 1px rgba(3,8,18,.9),0 24px 68px rgba(0,0,0,.52),0 0 32px rgba(60,229,255,.07);
   isolation:isolate;contain:layout style;transition:border-color .3s}
 .frame.hot{border-color:rgba(255,79,216,.46)}
+.frame.overdrive{border-color:rgba(255,209,102,.78);box-shadow:0 0 0 1px rgba(3,8,18,.9),0 24px 68px rgba(0,0,0,.52),0 0 42px rgba(255,79,216,.24),0 0 22px rgba(255,209,102,.18)}
 .frame.danger{border-color:rgba(255,77,109,.55)}
 .frame::after{content:"";position:absolute;inset:-2px;border-radius:20px;pointer-events:none;z-index:4;opacity:0;
   box-shadow:0 0 38px rgba(255,79,216,.26),0 0 72px rgba(140,107,255,.12);
@@ -249,6 +252,7 @@ body.performance-mode .hero-t{animation:none}
 .corner.bl{left:-6px;bottom:-6px;border-left:1px solid;border-bottom:1px solid;border-bottom-left-radius:8px}
 .corner.br{right:-6px;bottom:-6px;border-right:1px solid;border-bottom:1px solid;border-bottom-right-radius:8px}
 .frame.hot .corner{border-color:rgba(255,136,232,.85);opacity:1}
+.frame.overdrive .corner{border-color:#ffd166;opacity:1}
 .frame.danger .corner,.frame.over .corner{border-color:rgba(255,77,109,.88);opacity:1}
 .underbar{flex:none;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px;
   font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--ink3);min-height:18px}
@@ -297,7 +301,17 @@ body[data-state="gameover"] .status-dot{background:var(--red);box-shadow:0 0 8px
   border:1px solid rgba(105,145,199,.3);border-bottom-color:rgba(60,80,112,.7)}
 .ready-touch-tip{display:none;margin-top:13px;padding-top:11px;border-top:1px solid rgba(139,174,232,.09);
   font-family:var(--mono);font-size:7px;line-height:1.9;letter-spacing:.05em;color:var(--ink3)}
-.primary-btn{height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding:0 18px;border-radius:12px;
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:15px}
+.mode-pill{height:32px;padding:0 8px;border:1px solid rgba(139,174,232,.2);border-radius:9px;background:rgba(8,14,27,.72);
+  font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--ink2);transition:.15s}
+.mode-pill:hover{border-color:var(--line-hi);color:#fff;background:rgba(60,229,255,.08)}
+.mode-pill.active{border-color:rgba(60,229,255,.68);background:rgba(60,229,255,.16);color:#d8fcff;box-shadow:0 0 14px rgba(60,229,255,.14)}
+.mode-pill[data-mode="overdrive"].active{border-color:rgba(255,209,102,.7);background:rgba(255,79,216,.16);color:#ffe9a8}
+.mode-pill[data-mode="dig"].active{border-color:rgba(70,245,165,.65);background:rgba(70,245,165,.14);color:#c8ffe5}
+.mode-desc{margin-top:7px;font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--ink3);min-height:14px}
+.overlay[data-victory="true"] .kicker{color:var(--green)}
+.overlay[data-victory="true"] .screen-title{background:linear-gradient(180deg,#fff 25%,#9effc5 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.primary-btn{height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:0 18px;border-radius:12px;
   color:#03222a;font-weight:800;font-size:13px;letter-spacing:.16em;text-align:left;
   background:linear-gradient(135deg,#a8f6ff,#47e1fa 38%,#1cb4d8 100%);
   box-shadow:0 8px 30px rgba(34,211,238,.24),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(0,82,105,.25);
@@ -655,7 +669,7 @@ body[data-state="paused"] .ic-play{display:block}
         <i class="live-dot"></i><span id="bgmQuickLabel">BGM · 经典霓虹</span>
       </button>
       <span class="meta-pill fps-pill" id="fpsBadge" title="实时渲染帧率">60 FPS</span>
-      <span class="meta-pill">GUIDELINE</span>
+      <span class="meta-pill" id="modeBadge">MARATHON</span>
     </div>
     <div class="top-actions">
       <button class="icon-btn" data-control="sound" aria-label="切换音效" title="音效">
@@ -748,10 +762,17 @@ body[data-state="paused"] .ic-play{display:block}
               <div class="kicker"><i></i> SYSTEM ONLINE · MATRIX READY</div>
               <h1 class="screen-title">矩阵已就绪</h1>
               <p class="screen-sub">DROP <b>·</b> ROTATE <b>·</b> CLEAR<br>在霓虹井道中构建你的秩序</p>
+              <div class="mode-grid" id="modeSelector" role="radiogroup" aria-label="选择游戏模式">
+                <button type="button" class="mode-pill active" data-mode="marathon">马拉松</button>
+                <button type="button" class="mode-pill" data-mode="dig">挖掘挑战</button>
+                <button type="button" class="mode-pill" data-mode="overdrive">过载狂热</button>
+                <button type="button" class="mode-pill" data-mode="zen">禅意模式</button>
+              </div>
+              <div class="mode-desc" id="modeDesc">经典升级 · 冲击最高分</div>
               <button class="primary-btn" id="startBtn"><span>开始游戏</span><kbd>ENTER</kbd></button>
               <div class="ready-stats">
-                <div>PERSONAL BEST<b id="readyBest">0</b></div>
-                <div class="align-r">RULESET<b>GUIDELINE 01</b></div>
+                <div><span id="readyBestLabel">PERSONAL BEST</span><b id="readyBest">0</b></div>
+                <div class="align-r">RULESET<b id="readyRuleset">MARATHON</b></div>
               </div>
               <div class="ready-guide">
                 <span><kbd class="rkey" data-guide-key="left">←</kbd>移动</span>
@@ -777,9 +798,9 @@ body[data-state="paused"] .ic-play{display:block}
             </section>
 
             <section class="screen screen-over">
-              <div class="kicker"><i></i> STACK OVERFLOW · RUN ENDED</div>
-              <h1 class="screen-title">矩阵溢出</h1>
-              <div class="result-label">FINAL SCORE</div>
+              <div class="kicker" id="overKicker"><i></i> STACK OVERFLOW · RUN ENDED</div>
+              <h1 class="screen-title" id="overTitle">矩阵溢出</h1>
+              <div class="result-label" id="overResultLabel">FINAL SCORE</div>
               <div class="result-score" id="overScore">0</div>
               <div class="new-record" id="newRecord">◆ NEW PERSONAL BEST</div>
               <div class="result-grid">
@@ -976,6 +997,12 @@ const formatTime = ms => {
   const total = Math.max(0, Math.floor(ms / 1000));
   return `${pad2(Math.floor(total / 60))}:${pad2(total % 60)}`;
 };
+const formatPreciseTime = ms => {
+  const safe = Math.max(0, ms || 0);
+  const totalSec = Math.floor(safe / 1000);
+  const tenths = Math.floor((safe % 1000) / 100);
+  return `${pad2(Math.floor(totalSec / 60))}:${pad2(totalSec % 60)}.${tenths}`;
+};
 const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 const COLS = 10;
@@ -990,10 +1017,19 @@ const DEFAULT_SOFT_DROP_FACTOR = 20;
 const MIN_SOFT_DROP_FACTOR = 2;
 const MAX_SOFT_DROP_FACTOR = 20;
 const SAVE_KEY = 'tetris_modern_save_v1';
+const DIG_TARGET = 20;
+const DIG_INITIAL_ROWS = 8;
+const OVERDRIVE_DURATION = 12000;
 const PIECE_TYPES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
-const TYPE_ID = { I: 1, O: 2, T: 3, S: 4, Z: 5, J: 6, L: 7 };
-const ID_TYPE = [null, 'I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+const TYPE_ID = { I: 1, O: 2, T: 3, S: 4, Z: 5, J: 6, L: 7, G: 8 };
+const ID_TYPE = [null, 'I', 'O', 'T', 'S', 'Z', 'J', 'L', 'G'];
 const GAME_STATES = ['ready', 'playing', 'clearing', 'paused', 'gameover'];
+const GAME_MODES = {
+  marathon: { id: 'marathon', name: '马拉松', tag: 'MARATHON', desc: '经典升级 · 冲击最高分' },
+  dig: { id: 'dig', name: '挖掘挑战', tag: 'DIG 20L', desc: '挖穿 20 层垃圾行 · 极限竞速' },
+  overdrive: { id: 'overdrive', name: '过载狂热', tag: 'OVERDRIVE', desc: '消行充能 · 12 秒 2× 霓虹狂热' },
+  zen: { id: 'zen', name: '禅意模式', tag: 'ZEN FLOW', desc: '舒缓重力 · 顶出自动清场永不结束' },
+};
 
 const PALETTE = {
   I: { main: '#00e5ff', hi: '#96ffff', lo: '#007d97', edge: '#46f1ff', glow: 'rgba(0,229,255,.72)' },
@@ -1003,6 +1039,7 @@ const PALETTE = {
   Z: { main: '#ff1744', hi: '#ffa0b3', lo: '#9c0022', edge: '#ff6f88', glow: 'rgba(255,23,68,.68)' },
   J: { main: '#2979ff', hi: '#a6d0ff', lo: '#0b3b99', edge: '#7cb8ff', glow: 'rgba(41,121,255,.7)' },
   L: { main: '#ff9100', hi: '#ffd49a', lo: '#9d5100', edge: '#ffc46e', glow: 'rgba(255,145,0,.7)' },
+  G: { main: '#516078', hi: '#8d9db8', lo: '#2b3445', edge: '#6d7f9c', glow: 'rgba(130,150,180,.45)' },
 };
 
 const ACTION_META = {
@@ -1055,6 +1092,8 @@ function formatKey(code) {
 function loadSave() {
   const defaults = {
     highScore: 0, maxLines: 0, maxCombo: 0,
+    digBestMs: 0, overdriveHigh: 0, zenLines: 0,
+    mode: 'marathon',
     das: 150, arr: 30, softDropFactor: DEFAULT_SOFT_DROP_FACTOR,
     showGhost: true, muted: false, volume: 70,
     bgmEnabled: true, bgmTrack: 'korobeiniki', bgmVolume: 45,
@@ -1066,9 +1105,10 @@ function loadSave() {
     if (!raw) return defaults;
     const data = JSON.parse(raw);
     const out = { ...defaults };
-    for (const key of ['highScore', 'maxLines', 'maxCombo']) {
+    for (const key of ['highScore', 'maxLines', 'maxCombo', 'digBestMs', 'overdriveHigh', 'zenLines']) {
       if (Number.isFinite(Number(data[key]))) out[key] = Math.max(0, Math.floor(Number(data[key])));
     }
+    if (GAME_MODES[data.mode]) out.mode = data.mode;
     if (Number.isFinite(Number(data.das))) out.das = clamp(Math.round(Number(data.das)), 80, 250);
     if (Number.isFinite(Number(data.arr))) out.arr = clamp(Math.round(Number(data.arr)), 0, 60);
     if (Number.isFinite(Number(data.softDropFactor))) {
@@ -1103,6 +1143,10 @@ function persistSave(settings) {
       highScore: settings.highScore,
       maxLines: settings.maxLines,
       maxCombo: settings.maxCombo,
+      digBestMs: settings.digBestMs || 0,
+      overdriveHigh: settings.overdriveHigh || 0,
+      zenLines: settings.zenLines || 0,
+      mode: settings.mode || 'marathon',
       das: settings.das,
       arr: settings.arr,
       softDropFactor: settings.softDropFactor,
@@ -1318,6 +1362,24 @@ class BoardModel {
     }
     return heights;
   }
+  isGarbageRow(y) {
+    const row = this.grid[y];
+    if (!row) return false;
+    for (let x = 0; x < COLS; x++) if (row[x] === TYPE_ID.G) return true;
+    return false;
+  }
+  countGarbageRows() {
+    let n = 0;
+    for (let y = 0; y < ROWS; y++) if (this.isGarbageRow(y)) n++;
+    return n;
+  }
+  pushGarbageRow(holeCol) {
+    const row = Array(COLS).fill(TYPE_ID.G);
+    row[clamp(holeCol, 0, COLS - 1)] = 0;
+    this.grid.shift();
+    this.grid.push(row);
+    this.revision++;
+  }
 }
 
 /* ============================================================
@@ -1329,6 +1391,7 @@ class GameEngine {
     this.pieces = pieces;
     this.events = new Emitter();
     this.state = 'ready';
+    this.mode = 'marathon';
     this.prevState = null;
     this.active = null;
     this.heldType = null;
@@ -1341,6 +1404,13 @@ class GameEngine {
     this.b2b = 0;
     this.piecesPlaced = 0;
     this.runTimeMs = 0;
+    this.digCleared = 0;
+    this.digTarget = DIG_TARGET;
+    this._pendingDigRows = 0;
+    this._lastGarbageHole = -1;
+    this.overdriveEnergy = 0;
+    this.overdriveActive = false;
+    this.overdriveTimeMs = 0;
     this.lockTimer = 0;
     this.lockResets = 0;
     this.gravityAcc = 0;
@@ -1383,6 +1453,40 @@ class GameEngine {
     this.overElapsed = 0;
     this.overReason = '';
     this.prevState = null;
+    this.digCleared = 0;
+    this._pendingDigRows = 0;
+    this._lastGarbageHole = -1;
+    this.overdriveEnergy = 0;
+    this.overdriveActive = false;
+    this.overdriveTimeMs = 0;
+  }
+
+  setMode(mode) {
+    if (!GAME_MODES[mode]) return;
+    this.mode = mode;
+  }
+
+  _nextGarbageHole() {
+    let hole = Math.floor(Math.random() * COLS);
+    if (hole === this._lastGarbageHole) hole = (hole + 1 + Math.floor(Math.random() * (COLS - 1))) % COLS;
+    this._lastGarbageHole = hole;
+    return hole;
+  }
+
+  _replenishDigGarbage() {
+    if (this.mode !== 'dig') return;
+    const remaining = Math.max(0, this.digTarget - this.digCleared);
+    const desired = Math.min(DIG_INITIAL_ROWS, remaining);
+    let current = this.board.countGarbageRows();
+    while (current < desired) {
+      this.board.pushGarbageRow(this._nextGarbageHole());
+      current++;
+    }
+  }
+
+  _zenRecover() {
+    this.board.reset();
+    this.emit('zenclear', {});
   }
 
   _setState(next, extra = {}) {
@@ -1392,13 +1496,15 @@ class GameEngine {
     this.emit('statechange', { state: next, prev, ...extra });
   }
 
-  start() {
+  start(mode = this.mode) {
+    if (GAME_MODES[mode]) this.mode = mode;
     this.board.reset();
     this.pieces.reset();
     this.resetRunStats();
     this.active = null;
     this.heldType = null;
     this.canHold = true;
+    if (this.mode === 'dig') this._replenishDigGarbage();
     this._setState('playing');
     const type = this.pieces.draw();
     this._spawn(type, { resetHold: true });
@@ -1459,6 +1565,8 @@ class GameEngine {
   }
 
   gravityMs() {
+    if (this.mode === 'zen') return 1000;
+    if (this.mode === 'dig') return 780;
     const l = clamp(this.level, 1, MAX_LEVEL);
     const base = Math.max(0.00042, Math.pow(0.8 - (l - 1) * 0.007, l - 1));
     return base * 1000;
@@ -1475,6 +1583,11 @@ class GameEngine {
     if (resetHold) this.canHold = true;
     const cells = SHAPES[type][0];
     if (this.board.collides(cells, piece.x, piece.y)) {
+      if (this.mode === 'zen') {
+        this._zenRecover();
+        this.emit('spawn', { type, x: piece.x, y: piece.y });
+        return true;
+      }
       this.active = null;
       this._setState('playing');
       this._gameOver('blockout');
@@ -1671,17 +1784,37 @@ class GameEngine {
       const comboBonus = this.combo > 1 ? 50 * (this.combo - 1) * levelAt : 0;
       const perfect = this.board.isEmptyAfter(rows);
       const perfectBonus = perfect ? 3000 * levelAt : 0;
-      const points = basePoints + b2bBonus + comboBonus + perfectBonus;
+      const overdriveMul = (this.mode === 'overdrive' && this.overdriveActive) ? 2 : 1;
+      const points = (basePoints + b2bBonus + comboBonus + perfectBonus) * overdriveMul;
       const prevLevel = this.level;
       this.score += points;
       this.lines += rows.length;
-      this.level = Math.min(MAX_LEVEL, Math.floor(this.lines / 10) + 1);
+      if (this.mode === 'marathon' || this.mode === 'overdrive') {
+        this.level = Math.min(MAX_LEVEL, Math.floor(this.lines / 10) + 1);
+      }
       const levelUp = this.level > prevLevel;
       const label = this._lineLabel(tspin, rows.length);
+      this._pendingDigRows = this.mode === 'dig' ? rows.filter(r => this.board.isGarbageRow(r)).length : 0;
+      if (this.mode === 'overdrive') {
+        if (this.overdriveActive) {
+          this.overdriveTimeMs = Math.min(15000, this.overdriveTimeMs + 1200);
+        } else {
+          const charge = ([0, 18, 32, 48, 72][rows.length] || 20)
+            + (tspin ? 35 : 0)
+            + (this.combo > 1 ? this.combo * 8 : 0)
+            + (b2bApplied ? 16 : 0);
+          this.overdriveEnergy = Math.min(100, this.overdriveEnergy + charge);
+          if (this.overdriveEnergy >= 100) {
+            this.overdriveActive = true;
+            this.overdriveTimeMs = OVERDRIVE_DURATION;
+            this.emit('overdrive', { active: true });
+          }
+        }
+      }
       const payload = {
         rows: rows.slice(), count: rows.length, tspin, kind: tspin ? 'tspin' : 'lines',
         label, level: levelAt, basePoints, b2bApplied, b2bBonus, b2bCount: this.b2b,
-        combo: this.combo, comboBonus, perfect, perfectBonus, points,
+        combo: this.combo, comboBonus, perfect, perfectBonus, overdriveMul, points,
         newLevel: this.level, levelUp, totalScore: this.score,
       };
       this.lastClear = payload;
@@ -1712,6 +1845,11 @@ class GameEngine {
       this.emit('score', { score: this.score, gain: points, source: 'tspin' });
     }
     if (hiddenOnly) {
+      if (this.mode === 'zen') {
+        this._zenRecover();
+        this._spawnNext();
+        return;
+      }
       this._gameOver('lockout');
       return;
     }
@@ -1721,12 +1859,28 @@ class GameEngine {
   _finishClear() {
     if (this.state !== 'clearing') return;
     const rows = this.pendingClearRows.slice();
+    const digDelta = this._pendingDigRows || 0;
     this.pendingClearRows = [];
+    this._pendingDigRows = 0;
     this.board.clearRows(rows);
     this.clearElapsed = 0;
     this._setState('playing');
+    if (this.mode === 'dig') {
+      this.digCleared = Math.min(this.digTarget, this.digCleared + digDelta);
+      if (this.digCleared >= this.digTarget) {
+        this.pendingLockOut = false;
+        this._gameOver('dig_clear');
+        return;
+      }
+      this._replenishDigGarbage();
+    }
     if (this.pendingLockOut) {
       this.pendingLockOut = false;
+      if (this.mode === 'zen') {
+        this._zenRecover();
+        this._spawnNext();
+        return;
+      }
       this._gameOver('lockout');
       return;
     }
@@ -1749,6 +1903,7 @@ class GameEngine {
 
   runSummary() {
     return {
+      mode: this.mode,
       score: this.score,
       lines: this.lines,
       level: this.level,
@@ -1756,12 +1911,24 @@ class GameEngine {
       b2b: this.b2b,
       pieces: this.piecesPlaced,
       timeMs: this.runTimeMs,
+      digCleared: this.digCleared,
+      digTarget: this.digTarget,
+      victory: this.overReason === 'dig_clear',
       reason: this.overReason || '',
     };
   }
 
   update(dt) {
     if (!Number.isFinite(dt) || dt <= 0) return;
+    if (this.overdriveActive && (this.state === 'playing' || this.state === 'clearing')) {
+      this.overdriveTimeMs = Math.max(0, this.overdriveTimeMs - dt);
+      this.overdriveEnergy = clamp((this.overdriveTimeMs / OVERDRIVE_DURATION) * 100, 0, 100);
+      if (this.overdriveTimeMs <= 0) {
+        this.overdriveActive = false;
+        this.overdriveEnergy = 0;
+        this.emit('overdrive', { active: false });
+      }
+    }
     if (this.state === 'playing') {
       this.runTimeMs += dt;
       this._updatePlaying(dt);
@@ -1932,7 +2099,7 @@ class CanvasRenderer {
     this._lastFrameKey = '';
     this._sprites = {};
     this._glowSprites = {};
-    for (let id = 1; id <= 7; id++) {
+    for (let id = 1; id <= 8; id++) {
       this._sprites[id] = makeBlockSprite(id);
       this._glowSprites[id] = makeGlowSprite(id);
     }
@@ -2316,6 +2483,9 @@ class CanvasRenderer {
     if (e.state !== 'paused' && (this.activeParticles || this.trail || this.lockGlow || this.floats.length || this.shakeAge < this.shakeDur)) key += `|fx${now}`;
     if (e.state === 'clearing') key += `|clear${hr ? now : Math.round(e.clearElapsed)}`;
     if (e.state === 'gameover') key += `|over${hr ? Math.round(e.overElapsed) : Math.min(60, Math.floor(e.overElapsed / 16))}`;
+    if (e.overdriveActive && (e.state === 'playing' || e.state === 'clearing')) {
+      key += `|od${hr ? Math.round(e.overdriveTimeMs) : Math.floor(e.overdriveTimeMs / 40)}`;
+    }
     if (peak >= 16 && (e.state === 'playing' || e.state === 'clearing')) {
       key += this.settings.performanceMode ? '|dg' : `|dg${hr ? Math.floor(this.time * 60) : Math.floor(this.time * 6)}`;
     }
@@ -2354,6 +2524,17 @@ class CanvasRenderer {
 
     if (this._stackRev !== engine.board.revision) this.buildStackCache();
     if (this.stackCanvas) c.drawImage(this.stackCanvas, sx, sy, w, h);
+
+    // overdrive active neon top energy bar
+    if (engine.overdriveActive && (state === 'playing' || state === 'clearing')) {
+      const ratio = clamp(engine.overdriveTimeMs / OVERDRIVE_DURATION, 0, 1);
+      const barH = Math.max(3, Math.round(cell * 0.14));
+      const barW = cell * COLS * ratio;
+      c.fillStyle = 'rgba(255,79,216,.22)';
+      c.fillRect(drawOx, drawOy, cell * COLS, cell * 0.65);
+      c.fillStyle = '#ffd166';
+      c.fillRect(drawOx + (cell * COLS - barW) * 0.5, drawOy, barW, barH);
+    }
 
     // high-stack danger warning at top gate
     if (this._stackPeak >= 16 && (state === 'playing' || state === 'clearing')) {
@@ -2836,6 +3017,7 @@ class SoundSynth {
     this.bgmVolume = clamp(Number(bgmVolumePct ?? 45), 0, 100) / 100;
     this.bgmPlaying = false;
     this.bgmLevel = 1;
+    this.bgmOverdrive = false;
     this._bgmTimer = 0;
     this._bgmStep = 0;
     this._bgmNextTime = 0;
@@ -2884,6 +3066,10 @@ class SoundSynth {
     this.bgmLevel = clamp(Number(level) || 1, 1, MAX_LEVEL);
   }
 
+  setBgmOverdrive(active) {
+    this.bgmOverdrive = !!active;
+  }
+
   setBgmEnabled(enabled) {
     this.bgmEnabled = !!enabled;
     this._syncBgmGain();
@@ -2925,7 +3111,7 @@ class SoundSynth {
     if (!this.bgmPlaying || !this.ctx || !this.bgmGain || this.muted || !this.bgmEnabled) return;
     if (this.ctx.state === 'suspended') return;
     const track = BGM_TRACKS[this.bgmTrack] || BGM_TRACKS.korobeiniki;
-    const speedMul = 1 + Math.min(0.2, (this.bgmLevel - 1) * 0.011);
+    const speedMul = (1 + Math.min(0.2, (this.bgmLevel - 1) * 0.011)) * (this.bgmOverdrive ? 1.14 : 1);
     const stepDur = 60 / (track.bpm * speedMul) / 2; // 8th-note step
     const horizon = this.ctx.currentTime + 0.14;
     if (this._bgmNextTime < this.ctx.currentTime - 0.2) {
@@ -3232,6 +3418,26 @@ class SoundSynth {
 
   preview() {
     this._tone(587.33, 0.075, { type: 'triangle', vol: 0.22, slideTo: 783.99, attack: 0.004 });
+  }
+
+  overdriveStart() {
+    this._duckBgm(0.45, 0.35);
+    [440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => {
+      this._tone(f, 0.28, { type: i % 2 === 0 ? 'sawtooth' : 'triangle', vol: 0.22, when: i * 0.042, attack: 0.004 });
+    });
+    this._noise(0.14, { vol: 0.18, cutoff: 3400, type: 'highpass' });
+  }
+
+  victory() {
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+      this._tone(f, 0.36, { type: 'triangle', vol: 0.25, when: i * 0.075, attack: 0.005 });
+    });
+  }
+
+  zenClear() {
+    [392, 523.25, 659.25].forEach((f, i) => {
+      this._tone(f, 0.34, { type: 'sine', vol: 0.16, when: i * 0.07, attack: 0.01 });
+    });
   }
 }
 
@@ -3639,6 +3845,14 @@ class AppUI {
       toastTitle: $('#toastTitle'),
       toastSub: $('#toastSub'),
       readyBest: $('#readyBest'),
+      readyBestLabel: $('#readyBestLabel'),
+      readyRuleset: $('#readyRuleset'),
+      modeSelector: $('#modeSelector'),
+      modeDesc: $('#modeDesc'),
+      modeBadge: $('#modeBadge'),
+      overKicker: $('#overKicker'),
+      overTitle: $('#overTitle'),
+      overResultLabel: $('#overResultLabel'),
       overScore: $('#overScore'),
       overLevel: $('#overLevel'),
       overLines: $('#overLines'),
@@ -3675,6 +3889,11 @@ class AppUI {
     };
     this.bindSettingsInputs();
     this.bindBindingList();
+    this.refs.modeSelector?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-mode]');
+      if (!btn) return;
+      this.app.setMode(btn.dataset.mode);
+    });
     this.profileSpans = this.refs.profileBars ? [...this.refs.profileBars.children] : [];
     this.updateSoundUI();
     this.updateKeyHints();
@@ -3735,20 +3954,60 @@ class AppUI {
   }
 
   populateReady() {
-    this.setText(this.refs.readyBest, formatScore(this.settings.highScore));
+    this.updateModeUI();
     this.refreshRecordViews();
+  }
+
+  updateModeUI() {
+    const modeId = this.settings.mode || 'marathon';
+    const meta = GAME_MODES[modeId] || GAME_MODES.marathon;
+    if (this.refs.modeSelector) {
+      for (const btn of $$('[data-mode]', this.refs.modeSelector)) {
+        const active = btn.dataset.mode === modeId;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+      }
+    }
+    this.setText(this.refs.modeDesc, meta.desc);
+    this.setText(this.refs.modeBadge, meta.tag);
+    this.setText(this.refs.readyRuleset, meta.tag);
+    if (modeId === 'dig') {
+      this.setText(this.refs.readyBestLabel, 'BEST TIME');
+      this.setText(this.refs.readyBest, this.settings.digBestMs > 0 ? formatPreciseTime(this.settings.digBestMs) : '--:--.-');
+    } else if (modeId === 'overdrive') {
+      this.setText(this.refs.readyBestLabel, 'OVERDRIVE BEST');
+      this.setText(this.refs.readyBest, formatScore(this.settings.overdriveHigh || 0));
+    } else if (modeId === 'zen') {
+      this.setText(this.refs.readyBestLabel, 'TOTAL ZEN LINES');
+      this.setText(this.refs.readyBest, formatScore(this.settings.zenLines || 0));
+    } else {
+      this.setText(this.refs.readyBestLabel, 'PERSONAL BEST');
+      this.setText(this.refs.readyBest, formatScore(this.settings.highScore));
+    }
   }
 
   populateGameOver() {
     const e = this.engine;
-    const best = Math.max(this.settings.highScore, e.score);
-    this.setText(this.refs.overScore, formatScore(e.score));
+    const victory = e.overReason === 'dig_clear';
+    this.refs.overlay.dataset.victory = victory ? 'true' : 'false';
+    if (victory) {
+      this.setText(this.refs.overKicker, 'DIG COMPLETE · 20L CLEARED');
+      this.setText(this.refs.overTitle, '挖掘通关');
+      this.setText(this.refs.overResultLabel, 'CLEAR TIME');
+      this.setText(this.refs.overScore, formatPreciseTime(e.runTimeMs));
+      this.setText(this.refs.newRecord, '◆ NEW BEST TIME');
+    } else {
+      this.setText(this.refs.overKicker, 'STACK OVERFLOW · RUN ENDED');
+      this.setText(this.refs.overTitle, '矩阵溢出');
+      this.setText(this.refs.overResultLabel, 'FINAL SCORE');
+      this.setText(this.refs.overScore, formatScore(e.score));
+      this.setText(this.refs.newRecord, '◆ NEW PERSONAL BEST');
+    }
     this.setText(this.refs.overLevel, pad2(e.level));
     this.setText(this.refs.overLines, e.lines);
     this.setText(this.refs.overCombo, e.maxCombo);
     this.setText(this.refs.overTime, formatTime(e.runTimeMs));
     this.refs.newRecord.classList.toggle('show', !!this.app.lastRunRecord);
-    this.refs.newRecord.title = `PERSONAL BEST ${formatScore(best)}`;
   }
 
   showOverlay(screen) {
@@ -3767,7 +4026,9 @@ class AppUI {
     const L = this._last;
     const e = this.engine;
     const s = this.settings;
-    const best = Math.max(s.highScore, e.score);
+    const best = e.mode === 'overdrive'
+      ? Math.max(s.overdriveHigh || 0, e.score)
+      : Math.max(s.highScore, e.score);
     if (L.score !== e.score) {
       L.score = e.score;
       const fmtScore = formatScore(e.score);
@@ -3778,11 +4039,6 @@ class AppUI {
       L.best = best;
       this.setText(this.refs.best, formatScore(best));
     }
-    const readyBestVal = Math.max(s.highScore, e.state === 'ready' ? 0 : e.score);
-    if (L.readyBest !== readyBestVal) {
-      L.readyBest = readyBestVal;
-      this.setText(this.refs.readyBest, formatScore(readyBestVal));
-    }
     if (L.level !== e.level) {
       L.level = e.level;
       const lv = pad2(e.level);
@@ -3792,20 +4048,45 @@ class AppUI {
       const gravityText = gm >= 100 ? `${(gm / 1000).toFixed(2)} s` : gm >= 10 ? `${gm.toFixed(1)} ms` : `${gm.toFixed(2)} ms`;
       this.setText(this.refs.gravity, gravityText);
     }
-    if (L.lines !== e.lines || L.progLevel !== e.level) {
+    if (L.lines !== e.lines || L.progLevel !== e.level || L.mode !== e.mode || L.digCleared !== e.digCleared || L.odBucket !== Math.round(e.overdriveEnergy) || L.odActive !== e.overdriveActive) {
       L.lines = e.lines;
       L.progLevel = e.level;
+      L.mode = e.mode;
+      L.digCleared = e.digCleared;
+      L.odBucket = Math.round(e.overdriveEnergy);
+      L.odActive = e.overdriveActive;
       this.setText(this.refs.lines, pad2(e.lines));
       this.setText(this.refs.mLines, e.lines);
-      const atMax = e.level >= MAX_LEVEL;
-      const inLevel = atMax ? 10 : e.lines % 10;
-      const pct = atMax ? 100 : inLevel * 10;
+      let pct = 0;
+      let pLabel = '';
+      let pCount = '';
+      if (e.mode === 'dig') {
+        pct = clamp((e.digCleared / e.digTarget) * 100, 0, 100);
+        pLabel = 'DIG TARGET // 20L';
+        pCount = `${pad2(e.digCleared)} / ${e.digTarget}`;
+      } else if (e.mode === 'overdrive') {
+        pct = clamp(e.overdriveEnergy, 0, 100);
+        pLabel = e.overdriveActive ? '⚡ OVERDRIVE ×2' : 'OVERDRIVE CHARGE';
+        pCount = e.overdriveActive ? `${(e.overdriveTimeMs / 1000).toFixed(1)} s` : `${Math.round(pct)}%`;
+      } else if (e.mode === 'zen') {
+        pct = 100;
+        pLabel = 'ZEN FLOW // ENDLESS';
+        pCount = '∞';
+      } else {
+        const atMax = e.level >= MAX_LEVEL;
+        const inLevel = atMax ? 10 : e.lines % 10;
+        pct = atMax ? 100 : inLevel * 10;
+        pLabel = atMax ? 'MAX LEVEL // 20' : `NEXT LV.${pad2(e.level + 1)}`;
+        pCount = atMax ? 'MAX' : `${pad2(inLevel)} / 10`;
+      }
       if (L.progress !== pct) {
         this.refs.progressFill.style.width = `${pct}%`;
         L.progress = pct;
       }
-      this.setText(this.refs.progressLabel, atMax ? 'MAX LEVEL // 20' : `NEXT LV.${pad2(e.level + 1)}`);
-      this.setText(this.refs.progressCount, atMax ? 'MAX' : `${pad2(inLevel)} / 10`);
+      this.refs.progressFill.classList.toggle('overdrive', e.mode === 'overdrive' && e.overdriveActive);
+      this.refs.progressFill.classList.toggle('dig', e.mode === 'dig');
+      this.setText(this.refs.progressLabel, pLabel);
+      this.setText(this.refs.progressCount, pCount);
     }
     const sec = Math.floor(e.runTimeMs / 1000);
     if (L.sec !== sec) {
@@ -3867,10 +4148,15 @@ class AppUI {
 
     const activeState = e.state === 'playing' || e.state === 'clearing';
     const showHot = (e.combo > 1 || e.b2b > 1) && activeState;
-    const showDanger = (L.peak || 0) >= 16 && activeState;
+    const showOverdrive = e.overdriveActive && activeState;
+    const showDanger = (L.peak || 0) >= 16 && activeState && e.mode !== 'zen';
     if (L.showHot !== showHot) {
       L.showHot = showHot;
       this.refs.frame.classList.toggle('hot', showHot);
+    }
+    if (L.showOverdrive !== showOverdrive) {
+      L.showOverdrive = showOverdrive;
+      this.refs.frame.classList.toggle('overdrive', showOverdrive);
     }
     if (L.showDanger !== showDanger) {
       L.showDanger = showDanger;
@@ -3917,6 +4203,7 @@ class AppUI {
     if (p.combo > 1) toastParts.push(`COMBO ×${p.combo}`);
     if (p.perfect) toastParts.push('PERFECT CLEAR');
     if (p.levelUp) toastParts.push(`LEVEL ${pad2(p.newLevel)}`);
+    if (p.overdriveMul > 1) toastParts.push('OVERDRIVE ×2');
     toastParts.push(`+${formatScore(p.points)}`);
     const tier = p.perfect ? 'perfect' : p.tspin ? 'tspin' : p.count === 4 ? 'tetris' : p.levelUp ? 'level' : '';
     this.showToast(label, toastParts.join(' · '), tier);
@@ -4265,9 +4552,13 @@ class AppUI {
     s.highScore = 0;
     s.maxLines = 0;
     s.maxCombo = 0;
+    s.digBestMs = 0;
+    s.overdriveHigh = 0;
+    s.zenLines = 0;
     this.app.lastRunRecord = false;
     this.app.persistSettings(null);
     this.refreshRecordViews();
+    this.updateModeUI();
     this.update(true);
     this.setSaveState('● 历史记录已清除', false, true);
   }
@@ -4328,6 +4619,7 @@ class App {
     this.board = new BoardModel();
     this.pieces = new PieceSystem();
     this.engine = new GameEngine(this.board, this.pieces);
+    this.engine.setMode(this.settings.mode || 'marathon');
     this.engine.softDropFactor = this.settings.softDropFactor;
     this.sound = new SoundSynth(
       this.settings.muted,
@@ -4354,6 +4646,7 @@ class App {
     this.ui.updateSoundUI();
     this.ui.updateBgmTrackUI();
     this.ui.updateFpsBadge();
+    this.ui.updateModeUI();
     persistSave(this.settings);
     this.loop = this.loop.bind(this);
     this._raf = requestAnimationFrame(this.loop);
@@ -4374,6 +4667,7 @@ class App {
     this.engine.on('start', () => {
       this.ui.onStart();
       this.sound.setBgmLevel(1);
+      this.sound.setBgmOverdrive(false);
       this.sound.start();
       this.sound.startBgm(true);
       this.lastTimestamp = performance.now();
@@ -4393,9 +4687,22 @@ class App {
       this.sound.setBgmLevel(level);
       this.sound.levelUp();
     });
+    this.engine.on('overdrive', ({ active }) => {
+      this.sound.setBgmOverdrive(active);
+      if (active) {
+        this.sound.overdriveStart();
+        this.ui.showToast('⚡ NEON OVERDRIVE', 'SCORE ×2 · 12S FEVER', 'perfect');
+      }
+    });
+    this.engine.on('zenclear', () => {
+      this.sound.zenClear();
+      this.ui.showToast('ZEN FLOW', '棋盘已自动净化 · 继续畅玩', 'level');
+    });
     this.engine.on('gameover', summary => {
+      this.sound.setBgmOverdrive(false);
       this.recordRun(summary);
-      this.sound.gameOver();
+      if (summary.victory) this.sound.victory();
+      else this.sound.gameOver();
     });
     this.engine.on('pause', () => this.sound.pause(true));
     this.engine.on('resume', () => this.sound.pause(false));
@@ -4405,6 +4712,15 @@ class App {
     if (!this.settings.muted) this.sound.unlock();
   }
 
+  setMode(mode) {
+    if (!GAME_MODES[mode]) return;
+    this.settings.mode = mode;
+    this.engine.setMode(mode);
+    this.ui.updateModeUI();
+    this.ui.update(true);
+    persistSave(this.settings);
+  }
+
   startGame() {
     if (this.isModalOpen) return;
     if (['playing', 'clearing', 'paused'].includes(this.engine.state)) {
@@ -4412,7 +4728,7 @@ class App {
     }
     this.lastRunRecord = false;
     this.unlockAudio();
-    this.engine.start();
+    this.engine.start(this.settings.mode || 'marathon');
     this.lastTimestamp = performance.now();
   }
 
@@ -4423,7 +4739,7 @@ class App {
     }
     this.lastRunRecord = false;
     this.unlockAudio();
-    this.engine.start();
+    this.engine.start(this.settings.mode || 'marathon');
     this.lastTimestamp = performance.now();
   }
 
@@ -4466,13 +4782,29 @@ class App {
   recordRun(summary) {
     if (!summary) return false;
     const s = this.settings;
-    const isRecord = summary.score > s.highScore;
-    if (isRecord) s.highScore = summary.score;
+    let isRecord = false;
+    if (summary.mode === 'dig') {
+      if (summary.victory && summary.timeMs > 0) {
+        if (!s.digBestMs || summary.timeMs < s.digBestMs) {
+          s.digBestMs = Math.round(summary.timeMs);
+          isRecord = true;
+        }
+      }
+    } else if (summary.mode === 'overdrive') {
+      isRecord = summary.score > (s.overdriveHigh || 0);
+      if (isRecord) s.overdriveHigh = summary.score;
+    } else if (summary.mode === 'zen') {
+      if (summary.lines > 0) s.zenLines = (s.zenLines || 0) + summary.lines;
+    } else {
+      isRecord = summary.score > s.highScore;
+      if (isRecord) s.highScore = summary.score;
+    }
     s.maxLines = Math.max(s.maxLines, summary.lines || 0);
     s.maxCombo = Math.max(s.maxCombo, summary.maxCombo || 0);
     this.lastRunRecord = isRecord;
     this.persistSettings(null);
     this.ui?.refreshRecordViews();
+    this.ui?.updateModeUI();
     return isRecord;
   }
 
@@ -4772,6 +5104,11 @@ function makeSnapshot() {
   const saidScreen = $('#overlay')?.classList.contains('show') ? $('#overlay')?.dataset.screen : null;
   return {
     state: e.state,
+    mode: e.mode,
+    digCleared: e.digCleared,
+    digTarget: e.digTarget,
+    overdriveEnergy: Math.round(e.overdriveEnergy),
+    overdriveActive: e.overdriveActive,
     score: e.score,
     highScore: s.highScore,
     best: Math.max(s.highScore, e.score),
@@ -4851,6 +5188,7 @@ window.__TETRIS = {
     gravity: Array.from({ length: MAX_LEVEL }, (_, i) => ({ level: i + 1, ms: app.engine.gravityMs.call({ level: i + 1 }) })),
   },
   snapshot: makeSnapshot,
+  setMode: mode => { app.setMode(mode); return app.engine.mode; },
   start: () => app.startGame(),
   restart: () => app.restartGame(),
   ready: () => app.returnToReady(),
