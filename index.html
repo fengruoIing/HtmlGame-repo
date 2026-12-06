@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f1eee8">
+<meta name="description" content="Wingel 游戏客厅 · 收录自制单机 HTML5 小游戏与好友联机桌游。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237d9181'/%3E%3Crect x='14' y='18' width='12' height='12' rx='3' fill='%23faf8f4'/%3E%3Crect x='26' y='18' width='12' height='12' rx='3' fill='%23faf8f4'/%3E%3Crect x='38' y='18' width='12' height='12' rx='3' fill='%23faf8f4'/%3E%3Crect x='26' y='30' width='12' height='12' rx='3' fill='%23e8d8c8'/%3E%3C/svg%3E">
+<title>Wingel 游戏客厅 · game.wingel.wang</title>
+<style>
+:root{
+  --bg:#f1eee8;
+  --surface:#faf8f4;
+  --surface-2:#eae5db;
+  --border:#e2dcd0;
+  --border-hi:#cfc7b8;
+  --ink:#2c332d;
+  --ink2:#666e67;
+  --ink3:#8c938c;
+  --accent:#7d9181;
+  --accent-ink:#faf8f4;
+  --accent-soft:#e5ece6;
+  --accent-soft-ink:#546958;
+  --accent2:#b88c74;
+  --accent2-soft:#f0e4dc;
+  --accent2-soft-ink:#946850;
+  --shadow:0 14px 36px rgba(44,51,45,.055);
+  --shadow-hover:0 20px 46px rgba(44,51,45,.1);
+  --sans:"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --mono:"Cascadia Mono","SFMono-Regular",Consolas,monospace;
+}
+html[data-theme="mist"]{
+  --bg:#eaedf1;
+  --surface:#fafbfc;
+  --surface-2:#e2e6eb;
+  --border:#d8dfe6;
+  --border-hi:#bfc9d3;
+  --ink:#2c3640;
+  --ink2:#64717e;
+  --ink3:#8894a0;
+  --accent:#738b9c;
+  --accent-ink:#ffffff;
+  --accent-soft:#e4ebf0;
+  --accent-soft-ink:#506778;
+  --accent2:#b48b90;
+  --accent2-soft:#f2e6e8;
+  --accent2-soft-ink:#8f6369;
+}
+html[data-theme="dusk"]{
+  --bg:#242629;
+  --surface:#2d3035;
+  --surface-2:#282b30;
+  --border:#3c4047;
+  --border-hi:#515660;
+  --ink:#f0ebe3;
+  --ink2:#a8adb5;
+  --ink3:#7e848d;
+  --accent:#8ea896;
+  --accent-ink:#1a211c;
+  --accent-soft:rgba(142,168,150,.18);
+  --accent-soft-ink:#b7d1be;
+  --accent2:#c29c82;
+  --accent2-soft:rgba(194,156,130,.18);
+  --accent2-soft-ink:#e0c2ad;
+  --shadow:0 18px 42px rgba(0,0,0,.28);
+  --shadow-hover:0 24px 54px rgba(0,0,0,.38);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--sans);
+  min-height:100dvh;padding:42px 24px 52px;transition:background .25s ease,color .25s ease;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.wrap{max-width:1060px;margin:0 auto}
+
+header{
+  display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;
+  padding-bottom:26px;border-bottom:1px solid var(--border);
+}
+.swatches{display:flex;align-items:center;gap:7px;margin-bottom:12px}
+.swatch{
+  width:22px;height:8px;border-radius:999px;border:1.5px solid transparent;
+  transition:transform .16s ease,border-color .16s ease;
+}
+.swatch:hover{transform:scaleY(1.35)}
+.swatch.active{border-color:var(--ink);transform:scaleY(1.35)}
+.swatch-tip{font-family:var(--mono);font-size:11px;color:var(--ink3);margin-left:4px;letter-spacing:.08em}
+
+h1{font-size:clamp(26px,4vw,34px);font-weight:700;letter-spacing:.02em;line-height:1.15}
+.sub{font-size:14px;color:var(--ink2);margin-top:8px;line-height:1.5}
+
+.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{
+  padding:7px 15px;border-radius:999px;background:var(--surface-2);color:var(--ink2);
+  font-size:12.5px;font-weight:500;border:1px solid transparent;transition:.18s ease;
+}
+.pill:hover{color:var(--ink);border-color:var(--border-hi)}
+.pill.active{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.home-link{
+  padding:7px 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);
+  font-family:var(--mono);font-size:12px;color:var(--ink2);transition:.18s ease;
+}
+.home-link:hover{border-color:var(--border-hi);color:var(--ink)}
+
+.grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
+  gap:26px;margin-top:32px;
+}
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:22px;overflow:hidden;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;
+  transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s ease,border-color .22s ease;
+}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover);border-color:var(--border-hi)}
+.thumb{height:192px;margin:12px 12px 0;border-radius:15px;overflow:hidden;position:relative;background:var(--surface-2)}
+.thumb svg{width:100%;height:100%;display:block}
+.body{padding:20px 24px 24px;display:flex;flex-direction:column;flex:1}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tag{
+  font-size:11.5px;padding:3px 11px;border-radius:999px;
+  background:var(--accent-soft);color:var(--accent-soft-ink);font-weight:600;
+}
+.tag.warm{background:var(--accent2-soft);color:var(--accent2-soft-ink)}
+.title{font-size:21px;font-weight:700;letter-spacing:.01em}
+.desc{font-size:13.5px;color:var(--ink2);line-height:1.68;margin-top:8px;flex:1}
+.foot{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  margin-top:20px;padding-top:15px;border-top:1px solid var(--border);
+}
+.route{font-family:var(--mono);font-size:12px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cta{
+  padding:9px 20px;border-radius:999px;background:var(--accent);color:var(--accent-ink);
+  font-size:13px;font-weight:600;white-space:nowrap;transition:opacity .16s ease,transform .16s ease;
+}
+.cta.warm{background:var(--accent2)}
+.card:hover .cta{opacity:.92}
+
+.card.soon{
+  background:transparent;border-style:dashed;box-shadow:none;
+}
+.card.soon:hover{transform:none;box-shadow:none;border-color:var(--border-hi)}
+.card.soon .cta{background:var(--surface-2);color:var(--ink3)}
+
+.info-bar{
+  margin-top:34px;padding:16px 22px;border-radius:16px;background:var(--surface-2);
+  border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;
+  gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);
+}
+.info-bar span:last-child{font-family:var(--mono);font-size:12px;color:var(--ink3)}
+
+@media (max-width:640px){
+  body{padding:24px 16px 36px}
+  .grid{grid-template-columns:1fr;gap:18px;margin-top:22px}
+  .thumb{height:168px}
+  .body{padding:16px 18px 20px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="swatches" role="radiogroup" aria-label="莫兰迪主题切换">
+        <button type="button" class="swatch active" data-theme="sage" style="background:#7d9181" title="鼠尾草与燕麦" aria-label="鼠尾草与燕麦"></button>
+        <button type="button" class="swatch" data-theme="mist" style="background:#738b9c" title="雾霾蓝与烟灰粉" aria-label="雾霾蓝与烟灰粉"></button>
+        <button type="button" class="swatch" data-theme="dusk" style="background:#c29c82" title="暮色莫兰迪" aria-label="暮色莫兰迪"></button>
+        <span class="swatch-tip" id="themeName">SAGE · 鼠尾草</span>
+      </div>
+      <h1>Wingel 游戏客厅</h1>
+      <p class="sub">低饱和静谧空间 · 收录自制单机 HTML5 小游戏与好友联机桌游</p>
+    </div>
+    <nav class="controls" aria-label="游戏分类与导航">
+      <button type="button" class="pill active" data-filter="all">全部 (<span id="countAll">2</span>)</button>
+      <button type="button" class="pill" data-filter="solo">单机小游戏</button>
+      <button type="button" class="pill" data-filter="multi">联机桌游</button>
+      <a class="home-link" href="https://home.wingel.wang" rel="noopener">HOME ↗</a>
+    </nav>
+  </header>
+
+  <main class="grid" id="gameGrid"></main>
+
+  <div class="info-bar">
+    <span>HtmlGame-repo 工作台持续更新 · 所有单机游戏均为零依赖纯前端直出</span>
+    <span>game.wingel.wang</span>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const THEME_KEY = 'wingel_game_lobby_theme';
+const THEME_NAMES = {
+  sage: 'SAGE · 鼠尾草',
+  mist: 'MIST · 雾霾蓝',
+  dusk: 'DUSK · 暮色暗调',
+};
+
+const COVERS = {
+  tetris: `<svg viewBox="0 0 260 140" xmlns="http://www.w3.org/2000/svg">
+    <rect width="260" height="140" fill="#323942"/>
+    <g opacity=".12" stroke="#dce2e8" stroke-width="1">
+      <path d="M40 0v140M80 0v140M120 0v140M160 0v140M200 0v140M0 35h260M0 70h260M0 105h260"/>
+    </g>
+    <g transform="translate(82,22)">
+      <rect x="0" y="0" width="22" height="22" rx="5" fill="#89a7b8"/>
+      <rect x="24" y="0" width="22" height="22" rx="5" fill="#89a7b8"/>
+      <rect x="48" y="0" width="22" height="22" rx="5" fill="#89a7b8"/>
+      <rect x="24" y="24" width="22" height="22" rx="5" fill="#a899b5"/>
+      <rect x="-24" y="72" width="22" height="22" rx="5" fill="#8ea896"/>
+      <rect x="0" y="72" width="22" height="22" rx="5" fill="#8ea896"/>
+      <rect x="0" y="48" width="22" height="22" rx="5" fill="#d9be8b"/>
+      <rect x="24" y="48" width="22" height="22" rx="5" fill="#d9be8b"/>
+      <rect x="48" y="72" width="22" height="22" rx="5" fill="#c99396"/>
+      <rect x="72" y="72" width="22" height="22" rx="5" fill="#c99396"/>
+      <rect x="72" y="48" width="22" height="22" rx="5" fill="#cf9e80"/>
+    </g>
+  </svg>`,
+  deskpark: `<svg viewBox="0 0 260 140" xmlns="http://www.w3.org/2000/svg">
+    <rect width="260" height="140" fill="#e6dfd3"/>
+    <circle cx="212" cy="28" r="54" fill="#d2c7b7" opacity=".55"/>
+    <g transform="translate(64,26) rotate(-8)">
+      <rect width="46" height="66" rx="7" fill="#faf7f2" stroke="#c8beae" stroke-width="1.4"/>
+      <text x="11" y="22" font-size="14" font-weight="700" fill="#a8645a" font-family="Georgia,serif">A</text>
+      <text x="16" y="48" font-size="22" fill="#a8645a">♦</text>
+    </g>
+    <g transform="translate(106,22) rotate(4)">
+      <rect width="46" height="66" rx="7" fill="#faf7f2" stroke="#c8beae" stroke-width="1.4"/>
+      <text x="10" y="22" font-size="14" font-weight="700" fill="#46505a" font-family="Georgia,serif">K</text>
+      <text x="16" y="48" font-size="22" fill="#46505a">♠</text>
+    </g>
+    <g transform="translate(148,32) rotate(11)">
+      <rect width="42" height="58" rx="6" fill="#f7f4ee" stroke="#7d9185" stroke-width="1.4"/>
+      <text x="11" y="38" font-size="20" font-weight="700" fill="#5e7869" font-family="serif">發</text>
+    </g>
+  </svg>`,
+  soon: `<svg viewBox="0 0 260 140" xmlns="http://www.w3.org/2000/svg">
+    <rect width="260" height="140" fill="currentColor" opacity=".04"/>
+    <g stroke="currentColor" opacity=".28" stroke-width="1.6" fill="none">
+      <circle cx="130" cy="70" r="24" stroke-dasharray="4 4"/>
+      <path d="M130 58v24M118 70h24"/>
+    </g>
+  </svg>`,
+};
+
+// 新增小游戏只需在此数组追加一项即可
+const GAMES = [
+  {
+    id: 'tetris',
+    title: '俄罗斯方块 · Tetris',
+    category: 'solo',
+    tags: [{ text: '单机 · 4 种模式' }, { text: '160Hz · 合成配乐', warm: true }],
+    desc: '现代 SRS 规则与 7-Bag，支持马拉松、挖掘 20 层、过载狂热与禅意模式，内置 3 首 Web Audio 实时合成配乐。',
+    route: '/tetris/',
+    href: '/tetris/',
+    cta: '开始游玩 →',
+    cover: COVERS.tetris,
+  },
+  {
+    id: 'deskpark',
+    title: '闲亭 · DeskPark',
+    category: 'multi',
+    tags: [{ text: '好友联机', warm: true }, { text: '经典棋牌' }],
+    desc: '简洁优雅的网页桌游平台：斗地主、掼蛋、德州扑克、四川麻将，支持单人练习与好友实时开房。',
+    route: 'desk.wingel.wang',
+    href: 'https://desk.wingel.wang/',
+    cta: '进入闲亭 →',
+    warmCta: true,
+    cover: COVERS.deskpark,
+  },
+];
+
+const grid = document.getElementById('gameGrid');
+const countAll = document.getElementById('countAll');
+const themeName = document.getElementById('themeName');
+countAll.textContent = String(GAMES.length);
+
+function renderGames(filter = 'all') {
+  const list = filter === 'all' ? GAMES : GAMES.filter(g => g.category === filter);
+  const cards = list.map(g => `
+    <a class="card" href="${g.href}">
+      <div class="thumb">${g.cover}</div>
+      <div class="body">
+        <div class="tags">${g.tags.map(t => `<span class="tag${t.warm ? ' warm' : ''}">${t.text}</span>`).join('')}</div>
+        <div class="title">${g.title}</div>
+        <div class="desc">${g.desc}</div>
+        <div class="foot">
+          <span class="route">${g.route}</span>
+          <span class="cta${g.warmCta ? ' warm' : ''}">${g.cta}</span>
+        </div>
+      </div>
+    </a>
+  `);
+  if (filter === 'all') {
+    cards.push(`
+      <article class="card soon" aria-label="预留展位">
+        <div class="thumb">${COVERS.soon}</div>
+        <div class="body">
+          <div class="tags"><span class="tag">工作台预留</span></div>
+          <div class="title">下一款小游戏</div>
+          <div class="desc">HtmlGame-repo 持续开发中，后续新制作的 HTML5 小游戏将直接上架到这里。</div>
+          <div class="foot"><span class="route">coming soon</span><span class="cta">敬请期待</span></div>
+        </div>
+      </article>
+    `);
+  }
+  grid.innerHTML = cards.join('');
+}
+
+function applyTheme(theme) {
+  const safe = THEME_NAMES[theme] ? theme : 'sage';
+  if (safe === 'sage') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', safe);
+  themeName.textContent = THEME_NAMES[safe];
+  document.querySelectorAll('.swatch').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.theme === safe);
+  });
+  try { localStorage.setItem(THEME_KEY, safe); } catch (_) {}
+}
+
+document.querySelectorAll('.swatch').forEach(btn => {
+  btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
+});
+
+document.querySelectorAll('.pill[data-filter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.pill[data-filter]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderGames(btn.dataset.filter);
+  });
+});
+
+let savedTheme = 'sage';
+try { savedTheme = localStorage.getItem(THEME_KEY) || 'sage'; } catch (_) {}
+applyTheme(savedTheme);
+renderGames('all');
+})();
+</script>
+</body>
+</html>
