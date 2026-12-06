@@ -1061,7 +1061,7 @@ const DEFAULT_KEYBINDS = Object.freeze({
   right: Object.freeze(['ArrowRight', 'KeyD']),
   soft: Object.freeze(['ArrowDown', 'KeyS']),
   hard: Object.freeze(['Space']),
-  cw: Object.freeze(['ArrowUp', 'KeyX']),
+  cw: Object.freeze(['ArrowUp', 'KeyW']),
   ccw: Object.freeze(['KeyZ', 'ControlLeft', 'ControlRight']),
   hold: Object.freeze(['KeyC', 'ShiftLeft', 'ShiftRight']),
   pause: Object.freeze(['KeyP', 'Escape']),
@@ -1131,6 +1131,12 @@ function loadSave() {
           const clean = [...new Set(value.filter(v => typeof v === 'string' && v.length > 0 && v.length < 40))];
           if (clean.length) out.keybinds[action] = clean.slice(0, 4);
         }
+      }
+      // Migrate legacy default cw ['ArrowUp', 'KeyX'] -> ['ArrowUp', 'KeyW'] if KeyW is unbound
+      const cw = out.keybinds.cw;
+      const wUsed = ACTION_ORDER.some(a => a !== 'cw' && (out.keybinds[a] || []).includes('KeyW'));
+      if (!wUsed && cw.length === 2 && cw[0] === 'ArrowUp' && cw[1] === 'KeyX') {
+        out.keybinds.cw = ['ArrowUp', 'KeyW'];
       }
     }
     return out;
