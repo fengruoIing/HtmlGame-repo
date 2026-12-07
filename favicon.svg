@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    .w-fg { fill: #111827; }
+    @media (prefers-color-scheme: dark) {
+      .w-fg { fill: #f8fafc; }
+    }
+  </style>
+  <path class="w-fg" d="M32 8.3Q32 16.5 40.2 16.5Q32 16.5 32 24.7Q32 16.5 23.8 16.5Q32 16.5 32 8.3Z"/>
+  <path class="w-fg" d="M6 21L20 55L28 36L18 21H6Z"/>
+  <path class="w-fg" d="M58 21L44 55L36 36L46 21H58Z"/>
+  <path class="w-fg" d="M20 55L32 28L44 55L32 42L20 55Z" opacity="0.62"/>
+</svg>
