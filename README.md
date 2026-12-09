@@ -7,6 +7,7 @@ HTML5 小游戏开发工作台，收录离线可玩、开箱即用的网页小�
 | 游戏 | 目录 | 简介 | 入口 |
 | --- | --- | --- | --- |
 | TETRIS NEON · 霓虹矩阵 | `tetris/` | 单文件、零依赖现代俄罗斯方块（SRS / 7-Bag / T-Spin / Web Audio 合成音效） | [tetris/tetris.html](tetris/tetris.html) |
+| 典藏扫雷 · Minesweeper Deluxe | `minesweeper/` | 莫兰迪玉瓷 / 精装 Win98 双皮肤，内置纯逻辑无猜、星轨提示、六边形蜂窝、无尽爬塔与禅意练习 | [minesweeper/index.html](minesweeper/index.html) |
 
 ## 目录规范
 
