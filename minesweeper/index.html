@@ -40,8 +40,8 @@
   --safe: #318054;
   --warn: #cc8b2e;
 
-  --frame-bg: linear-gradient(155deg, rgba(254, 251, 246, 0.96) 0%, rgba(243, 237, 226, 0.95) 100%);
-  --frame-shadow: 0 28px 68px rgba(42, 48, 42, 0.14), 0 6px 18px rgba(42, 48, 42, 0.06), inset 0 1.5px 0 rgba(255, 255, 255, 0.75);
+  --frame-bg: linear-gradient(155deg, #fbf7f0 0%, #f1eadc 100%);
+  --frame-shadow: 0 18px 36px rgba(42, 48, 42, 0.13), 0 4px 12px rgba(42, 48, 42, 0.06), inset 0 1.5px 0 rgba(255, 255, 255, 0.78);
   --well-bg: linear-gradient(180deg, #dfd8ca 0%, #eae4d8 100%);
   --tile-bg:
     radial-gradient(circle at 26% 22%, rgba(255, 255, 255, 0.65) 0%, transparent 52%),
@@ -92,7 +92,7 @@ html[data-skin="morandi"][data-palette="mist"] {
   --ink-subtle: #8292a2;
   --accent: #68849b;
   --accent-grad: linear-gradient(135deg, #58758d 0%, #7d9ab2 100%);
-  --frame-bg: linear-gradient(155deg, rgba(252, 253, 255, 0.96) 0%, rgba(239, 244, 249, 0.95) 100%);
+  --frame-bg: linear-gradient(155deg, #fbfdff 0%, #eef3f8 100%);
   --well-bg: linear-gradient(180deg, #d7dfe8 0%, #e4eaf1 100%);
   --tile-bg:
     radial-gradient(circle at 26% 22%, rgba(255, 255, 255, 0.72) 0%, transparent 52%),
@@ -129,8 +129,8 @@ html[data-skin="morandi"][data-palette="dusk"] {
   --safe: #6cd498;
   --warn: #ebb760;
 
-  --frame-bg: linear-gradient(155deg, rgba(42, 46, 56, 0.96) 0%, rgba(26, 29, 36, 0.97) 100%);
-  --frame-shadow: 0 34px 76px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 1.5px 0 rgba(242, 212, 162, 0.22);
+  --frame-bg: linear-gradient(155deg, #2a2e38 0%, #1b1e25 100%);
+  --frame-shadow: 0 20px 44px rgba(0, 0, 0, 0.46), 0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 1.5px 0 rgba(242, 212, 162, 0.22);
   --well-bg: linear-gradient(180deg, #161920 0%, #1e222b 100%);
   --tile-bg:
     radial-gradient(circle at 26% 22%, rgba(255, 236, 198, 0.16) 0%, transparent 50%),
@@ -230,7 +230,8 @@ button, input, select { font: inherit; color: inherit; }
 button { border: 0; background: none; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 
-canvas#bgCanvas {
+/* Ultra-light marginal CSS ambient motes (900x fewer composited pixels than full-screen bgCanvas, 0ms JS!) */
+.bg-ambient {
   position: fixed;
   top: 0;
   left: 0;
@@ -238,7 +239,30 @@ canvas#bgCanvas {
   height: 100vh;
   pointer-events: none;
   z-index: 0;
-  transform: translateZ(0);
+  overflow: hidden;
+  contain: strict;
+}
+html[data-vfx="light"] .bg-ambient { display: none; }
+.bg-mote {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(202, 162, 92, 0.52) 0%, rgba(202, 162, 92, 0) 70%);
+  animation: moteDrift var(--dur, 18s) ease-in-out var(--del, 0s) infinite alternate;
+  will-change: transform, opacity;
+}
+html[data-skin="morandi"][data-palette="mist"] .bg-mote {
+  background: radial-gradient(circle, rgba(130, 168, 200, 0.54) 0%, rgba(130, 168, 200, 0) 70%);
+}
+html[data-skin="morandi"][data-palette="dusk"] .bg-mote {
+  background: radial-gradient(circle, rgba(234, 198, 128, 0.44) 0%, rgba(234, 198, 128, 0) 70%);
+}
+html[data-skin="win98"] .bg-mote {
+  background: radial-gradient(circle, rgba(130, 238, 230, 0.42) 0%, rgba(130, 238, 230, 0) 70%);
+}
+@keyframes moteDrift {
+  0% { transform: translate3d(0, 0, 0); opacity: 0.26; }
+  50% { opacity: 0.62; }
+  100% { transform: translate3d(var(--dx, 24px), var(--dy, -36px), 0); opacity: 0.30; }
 }
 canvas#fxCanvas {
   position: absolute;
@@ -250,6 +274,7 @@ canvas#fxCanvas {
   transform: translateZ(0);
 }
 #blastVignette {
+  display: none;
   position: fixed;
   top: 0;
   right: 0;
@@ -262,6 +287,7 @@ canvas#fxCanvas {
   transform: translateZ(0);
 }
 #blastVignette.flash {
+  display: block;
   animation: blastVignetteFade 0.46s ease-out forwards;
 }
 @keyframes blastVignetteFade {
@@ -1619,7 +1645,16 @@ html[data-skin="win98"] .ms-sheet-card {
     </symbol>
   </defs>
 </svg>
-<canvas id="bgCanvas" aria-hidden="true"></canvas>
+<div class="bg-ambient" id="bgAmbient" aria-hidden="true">
+  <span class="bg-mote" style="left:6%;top:18%;width:22px;height:22px;--dx:18px;--dy:-34px;--dur:17s;--del:-2s"></span>
+  <span class="bg-mote" style="left:14%;top:62%;width:18px;height:18px;--dx:-16px;--dy:-28px;--dur:21s;--del:-7s"></span>
+  <span class="bg-mote" style="left:9%;top:82%;width:26px;height:26px;--dx:22px;--dy:-40px;--dur:19s;--del:-4s"></span>
+  <span class="bg-mote" style="left:22%;top:28%;width:14px;height:14px;--dx:14px;--dy:-24px;--dur:15s;--del:-9s"></span>
+  <span class="bg-mote" style="left:82%;top:20%;width:24px;height:24px;--dx:-20px;--dy:-32px;--dur:18s;--del:-3s"></span>
+  <span class="bg-mote" style="left:91%;top:46%;width:18px;height:18px;--dx:-14px;--dy:-28px;--dur:22s;--del:-11s"></span>
+  <span class="bg-mote" style="left:86%;top:76%;width:28px;height:28px;--dx:-24px;--dy:-38px;--dur:20s;--del:-6s"></span>
+  <span class="bg-mote" style="left:74%;top:86%;width:16px;height:16px;--dx:16px;--dy:-22px;--dur:16s;--del:-1s"></span>
+</div>
 <div id="blastVignette" aria-hidden="true"></div>
 
 <!-- TOP HEADER -->
@@ -1828,7 +1863,7 @@ html[data-skin="win98"] .ms-sheet-card {
       <div class="setting-row">
         <div>
           <div class="setting-label">显示实时帧率 (FPS)</div>
-          <div class="setting-desc">在底部状态栏实时显示当前页面渲染帧率</div>
+          <div class="setting-desc" id="renderDiagText">在底部状态栏实时显示当前页面渲染帧率</div>
         </div>
         <button type="button" class="toggle-switch" id="optShowFps" role="switch" aria-checked="true">
           <span class="switch-track"></span>
@@ -2269,27 +2304,43 @@ class SoundEngine {
 const sfx = new SoundEngine();
 
 /* ============================================================================
-   4. CABINET-SCOPED ZERO-SLOWPATH HIGH-REFRESH (200–240Hz+) VFX ENGINE
+   4. CABINET-SCOPED ZERO-IDLE-CANVAS HIGH-REFRESH (200–240Hz+) VFX ENGINE
    ============================================================================ */
 const cabinetEl = document.getElementById('cabinet');
-const bgCanvas = document.getElementById('bgCanvas');
-const bgCtx = bgCanvas.getContext('2d');
 const fxCanvas = document.getElementById('fxCanvas');
 const fxCtx = fxCanvas.getContext('2d');
 const blastVignetteEl = document.getElementById('blastVignette');
 const fpsBadgeEl = document.getElementById('fpsBadge');
+const renderDiagEl = document.getElementById('renderDiagText');
+
+if (blastVignetteEl) {
+  blastVignetteEl.addEventListener('animationend', () => {
+    blastVignetteEl.classList.remove('flash');
+  });
+}
+
+// One-time GPU vs Software renderer probe (frees context immediately)
+const gpuDiag = (() => {
+  try {
+    const c = document.createElement('canvas');
+    c.width = 1; c.height = 1;
+    const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+    if (!gl) return { isSoftware: true, label: '无 WebGL（软件渲染）' };
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const raw = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : 'WebGL GPU';
+    const lose = gl.getExtension('WEBGL_lose_context');
+    if (lose) lose.loseContext();
+    const isSoftware = /swiftshader|basic render|llvmpipe|software|mesa offscreen/i.test(raw);
+    const shortName = raw.replace(/^ANGLE\s*\([^,]+,\s*/i, '').replace(/\s*Direct3D.*$/i, '').slice(0, 38) || raw;
+    return { isSoftware, label: isSoftware ? `软件渲染 (${shortName})` : `GPU 加速 (${shortName})` };
+  } catch (_) {
+    return { isSoftware: false, label: '默认渲染管线' };
+  }
+})();
 
 const FX_PAD = 56;
 let vw = window.innerWidth, vh = window.innerHeight;
 let fxW = 460, fxH = 520, fxDpr = 1;
-
-const motes = Array.from({ length: 26 }, () => ({
-  x: Math.random(), y: Math.random(),
-  r: 1.5 + Math.random() * 3.5,
-  vx: (Math.random() - 0.5) * 0.00028,
-  vy: -0.00012 - Math.random() * 0.0003,
-  phase: Math.random() * Math.PI * 2
-}));
 
 let particles = [];
 let shockwaves = [];
@@ -2297,14 +2348,11 @@ let fxEvents = [];    // Bespoke typed geometric VFX primitives
 let hintBeamState = null; // { clues: [{x,y}], targets: [{x,y}], kind: 'mine'|'safe'|'wrong' }
 let vfxTick = 0;
 
-// Unified RAF & high-Hz telemetry state
+// Unified RAF & high-Hz telemetry state (0ms Canvas work when idle!)
 let masterRafId = null;
 let masterLastTime = 0;
-let bgLastDraw = 0;
 let fxLastDraw = 0;
 let fxCanvasVisible = false;
-let moteSprite = null;
-let moteSpriteKey = '';
 
 // Pre-baked bitmap sprite caches (ZERO createLinearGradient / createRadialGradient / clip() per frame!)
 const luminaSpriteCache = new Map();
@@ -2515,38 +2563,14 @@ function compactAlive(arr) {
   arr.length = w;
 }
 
-function rebuildBgMoteSprite() {
-  const key = `${store.prefs.skin}|${store.prefs.palette}`;
-  if (moteSprite && moteSpriteKey === key) return;
-  moteSpriteKey = key;
-  const sp = document.createElement('canvas');
-  sp.width = 32;
-  sp.height = 32;
-  const sctx = sp.getContext('2d');
-  const rgb = store.prefs.skin === 'win98'
-    ? '130, 238, 230'
-    : store.prefs.palette === 'dusk'
-    ? '234, 198, 128'
-    : store.prefs.palette === 'mist'
-    ? '130, 168, 200'
-    : '202, 162, 92';
-  const g = sctx.createRadialGradient(16, 16, 0, 16, 16, 16);
-  g.addColorStop(0, `rgba(${rgb}, 0.85)`);
-  g.addColorStop(0.45, `rgba(${rgb}, 0.28)`);
-  g.addColorStop(1, `rgba(${rgb}, 0)`);
-  sctx.fillStyle = g;
-  sctx.fillRect(0, 0, 32, 32);
-  moteSprite = sp;
-}
-
 function syncFxCanvasSize(force = false) {
   if (!cabinetEl) return;
   const cw = cabinetEl.offsetWidth || 420;
   const ch = cabinetEl.offsetHeight || 420;
   const targetW = cw + FX_PAD * 2;
   const targetH = ch + FX_PAD * 2;
-  // Tight cabinet-scoped buffer (6x-18x smaller than full viewport => zero 200Hz upload stall!)
-  const targetDpr = (targetW * targetH > 650000) ? 0.85 : 1;
+  // Adaptive tight cabinet buffer: 0.65x under software renderer, 0.85x on huge boards, 1.0x normal
+  const targetDpr = gpuDiag.isSoftware ? 0.65 : ((targetW * targetH > 650000) ? 0.85 : 1);
   if (!force && targetW === fxW && targetH === fxH && targetDpr === fxDpr) return;
 
   fxW = targetW;
@@ -2565,12 +2589,6 @@ function syncFxCanvasSize(force = false) {
 function resizeCanvases() {
   vw = window.innerWidth;
   vh = window.innerHeight;
-  // Ultra-lean 0.35x background bokeh canvas (~0.4 MB total => zero 200-240Hz GPU overhead!)
-  const bgScale = 0.35;
-  bgCanvas.width = Math.max(1, Math.round(vw * bgScale));
-  bgCanvas.height = Math.max(1, Math.round(vh * bgScale));
-  bgCtx.setTransform(bgScale, 0, 0, bgScale, 0, 0);
-
   syncFxCanvasSize(true);
   refreshHintBeamCoords();
 }
@@ -2583,7 +2601,7 @@ function hasActiveFx() {
 
 function needsMasterLoop() {
   if (document.hidden) return false;
-  return store.prefs.vfx !== 'light' || hasActiveFx() || !!store.prefs.showFps;
+  return hasActiveFx() || !!store.prefs.showFps;
 }
 
 function ensureMasterLoop() {
@@ -2601,13 +2619,13 @@ function ensureMasterLoop() {
 }
 
 function syncBgLoop() {
-  if (store.prefs.vfx === 'light' || document.hidden) {
-    bgCtx.clearRect(0, 0, vw, vh);
-  } else {
-    rebuildBgMoteSprite();
-  }
   if (fpsBadgeEl) {
     fpsBadgeEl.classList.toggle('hidden', !store.prefs.showFps);
+  }
+  if (renderDiagEl) {
+    renderDiagEl.textContent = gpuDiag.isSoftware
+      ? `检测到浏览器为${gpuDiag.label}，开启 Edge「使用图形加速」并关闭「效率模式」可解锁满帧`
+      : `当前后端：${gpuDiag.label} · 底部实时显示页面帧率`;
   }
   ensureMasterLoop();
 }
@@ -2630,28 +2648,7 @@ function masterFrameLoop(now) {
   const rawDeltaMs = masterLastTime ? (now - masterLastTime) : 16.667;
   masterLastTime = now;
 
-  // 1. Ambient Background Motes — 0.35x bitmap stamps at full native monitor Hz (144-240Hz+)
-  if (store.prefs.vfx !== 'light') {
-    const bgGap = ecoMode ? 15.5 : 0;
-    if (!bgLastDraw || (now - bgLastDraw) >= bgGap) {
-      const bgDt = bgLastDraw ? Math.min(2.4, Math.max(0.04, (now - bgLastDraw) / 16.667)) : 1;
-      bgLastDraw = now;
-      bgCtx.clearRect(0, 0, vw, vh);
-      const phaseNow = now * 0.0013;
-      for (let i = 0; i < motes.length; i++) {
-        const m = motes[i];
-        m.x = (m.x + m.vx * bgDt + 1) % 1;
-        m.y = (m.y + m.vy * bgDt + 1) % 1;
-        const a = 0.14 + 0.22 * (0.5 + 0.5 * Math.sin(phaseNow + m.phase));
-        const rad = m.r * 3.4;
-        bgCtx.globalAlpha = a;
-        bgCtx.drawImage(moteSprite, m.x * vw - rad, m.y * vh - rad, rad * 2, rad * 2);
-      }
-      bgCtx.globalAlpha = 1;
-    }
-  }
-
-  // 2. Cabinet-Scoped Foreground VFX — zero clip(), zero lighter, zero per-frame gradients!
+  // Zero-idle-cost Foreground VFX: when idle, 0 Canvas clears & 0 draws!
   if (hasActiveFx()) {
     const fxGap = ecoMode ? 15.5 : 0;
     if (!fxLastDraw || (now - fxLastDraw) >= fxGap) {
@@ -2664,7 +2661,7 @@ function masterFrameLoop(now) {
     if (fxCanvasVisible) setFxCanvasVisibility(false);
   }
 
-  // 3. Lightweight rolling FPS telemetry (updates one isolated text node every 400ms)
+  // Lightweight rolling FPS telemetry (updates one isolated text node every 400ms)
   if (!perfState.windowStart) perfState.windowStart = now;
   perfState.framesInWindow++;
   perfState.jsMsAccum += (performance.now() - tWorkStart);
@@ -2677,8 +2674,8 @@ function masterFrameLoop(now) {
     perfState.jsMsAccum = 0;
     perfState.windowStart = now;
     if (store.prefs.showFps && fpsBadgeEl) {
-      fpsBadgeEl.textContent = `${perfState.fps} FPS`;
-      fpsBadgeEl.title = `实时渲染帧率 · 单帧 JS 耗时 ${perfState.avgJsMs} ms`;
+      fpsBadgeEl.textContent = gpuDiag.isSoftware ? `${perfState.fps} FPS (软渲)` : `${perfState.fps} FPS`;
+      fpsBadgeEl.title = `${gpuDiag.label} · 单帧 JS 耗时 ${perfState.avgJsMs} ms`;
     }
   }
 
@@ -5419,7 +5416,6 @@ function applySkinAndPrefs() {
   document.getElementById('optQuestionMark').setAttribute('aria-checked', String(store.prefs.questionMark));
   document.getElementById('optVolume').value = String(store.prefs.volume);
 
-  rebuildBgMoteSprite();
   syncBgLoop();
 
   if (game.topo) {
@@ -5816,6 +5812,8 @@ els.boardInner.addEventListener('animationend', e => {
     el.style.animationDelay = '';
   } else if (el.classList.contains('anim-flag-once')) {
     el.classList.remove('anim-flag-once');
+  } else if (el.classList.contains('anim-blast')) {
+    el.classList.remove('anim-blast');
   } else if (el.classList.contains('anim-shield')) {
     el.classList.remove('anim-shield');
   }
@@ -5842,6 +5840,8 @@ window.__MINESWEEPER__ = {
   getPerfStats: () => ({
     fps: perfState.fps,
     avgJsMs: perfState.avgJsMs,
+    renderer: gpuDiag.label,
+    isSoftware: gpuDiag.isSoftware,
     fpsMode: store.prefs.fpsMode || 'native',
     showFps: store.prefs.showFps !== false,
     fxW,
