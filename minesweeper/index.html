@@ -577,6 +577,8 @@ html[data-skin="win98"] .toggle-switch {
   position: relative;
   width: fit-content;
   max-width: calc(100vw - 32px);
+  user-select: none;
+  -webkit-user-select: none;
   transition: transform 0.12s var(--ease-out);
 }
 
@@ -904,6 +906,7 @@ html[data-skin="morandi"] .cell.state-question::after {
   pointer-events: none;
 }
 html[data-skin="morandi"] .cell.state-hidden:hover,
+html[data-skin="morandi"] .cell.state-flagged:hover,
 html[data-skin="morandi"] .cell.state-question:hover {
   transform: translateY(-1.5px);
   filter: brightness(1.06);
@@ -3450,6 +3453,7 @@ let game = {
   hoverIdx: -1,
   chordPreviewSet: new Set(),
   mouseButtons: 0,
+  rightDownOnBoard: false,
   // Gauntlet state
   gauntletFloor: 1,
   gauntletShields: 2,
@@ -3946,10 +3950,17 @@ function bindCellEvents(el, idx) {
     if (game.hoverIdx === idx) game.hoverIdx = -1;
     clearChordPreview();
   });
-  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
 
   el.addEventListener('mousedown', e => {
     game.mouseButtons = e.buttons;
+    if (e.button === 2) {
+      e.preventDefault();
+      game.rightDownOnBoard = true;
+    }
     if (game.status === 'won' || game.status === 'lost') return;
 
     // Middle click or Left+Right chord preview
@@ -3988,6 +3999,7 @@ function bindCellEvents(el, idx) {
 
     // Middle button or dual-button chord release
     if (e.button === 1 || (prevButtons & 3) === 3) {
+      e.preventDefault();
       if (game.cellState[idx] === 1) performChord(idx);
       return;
     }
@@ -4002,9 +4014,51 @@ function bindCellEvents(el, idx) {
   });
 }
 
-window.addEventListener('mouseup', () => {
+// Bulletproof right-click / middle-click / drag suppression across window, cabinet, tile gaps, and Edge release
+els.cabinet.oncontextmenu = () => false;
+document.querySelector('.main-stage').oncontextmenu = () => false;
+
+els.cabinet.addEventListener('mousedown', e => {
+  if (e.button === 2) {
+    e.preventDefault();
+    game.rightDownOnBoard = true;
+  }
+}, true);
+
+els.cabinet.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
+
+els.cabinet.addEventListener('auxclick', e => {
+  if (e.button === 1 || e.button === 2) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}, true);
+
+els.cabinet.addEventListener('dragstart', e => {
+  e.preventDefault();
+});
+
+window.addEventListener('contextmenu', e => {
+  const el = e.target && e.target.nodeType === 1 ? e.target : e.target?.parentElement;
+  if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.closest('a'))) {
+    return;
+  }
+  if (game.rightDownOnBoard || !el || el.closest('.main-stage, .cabinet, .board-viewport, .subbar')) {
+    e.preventDefault();
+    e.stopPropagation();
+    game.rightDownOnBoard = false;
+  }
+}, true);
+
+window.addEventListener('mouseup', e => {
   game.mouseButtons = 0;
   clearChordPreview();
+  if (e.button === 2 && game.rightDownOnBoard) {
+    setTimeout(() => { game.rightDownOnBoard = false; }, 160);
+  }
   if (game.status === 'playing' || game.status === 'idle') setMood('happy');
 });
 
