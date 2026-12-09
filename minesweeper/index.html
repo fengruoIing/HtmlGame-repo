@@ -256,7 +256,7 @@ canvas#fxCanvas { z-index: 60; }
   gap: 10px;
   flex-wrap: nowrap;
 }
-@media (max-width: 960px) {
+@media (max-width: 1100px) {
   .topbar { flex-wrap: wrap; }
 }
 
@@ -421,6 +421,7 @@ html[data-skin="win98"] .palette-dots { display: none; }
   transition: color 0.18s var(--ease-out), border-color 0.18s var(--ease-out), transform 0.16s var(--ease-out);
 }
 .icon-btn:hover { color: var(--ink); border-color: var(--border-hi); transform: translateY(-1px); }
+.icon-btn svg { pointer-events: none; }
 html[data-skin="win98"] .icon-btn {
   border-radius: 4px;
   background: linear-gradient(180deg, #ecf0f5, #c7cfd8);
@@ -1277,22 +1278,43 @@ kbd {
 }
 
 /* ============================================================================
-   MODALS (SETTINGS, CUSTOM BOARD, STATS)
+   DIALOG SHEETS (SETTINGS, CUSTOM BOARD, STATS)
    ============================================================================ */
-.modal-backdrop {
+.ms-sheet-layer {
   position: fixed;
-  inset: 0;
-  z-index: 90;
-  background: rgba(14, 18, 22, 0.52);
-  backdrop-filter: blur(5px);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 9999;
+  background: rgba(14, 18, 22, 0.56);
   display: none;
   align-items: center;
   justify-content: center;
   padding: 20px;
 }
-.modal-backdrop.open { display: flex; }
+.ms-sheet-layer.open {
+  display: flex;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
 
-.modal-panel {
+.ms-inline-dock {
+  width: 100%;
+  max-width: 560px;
+  display: none;
+  justify-content: center;
+  position: relative;
+  z-index: 30;
+}
+.ms-inline-dock.open {
+  display: flex;
+}
+
+.ms-sheet-card {
   width: 100%;
   max-width: 480px;
   border-radius: 22px;
@@ -1302,23 +1324,23 @@ kbd {
   color: var(--ink);
   overflow: hidden;
 }
-html[data-skin="win98"] .modal-panel {
+html[data-skin="win98"] .ms-sheet-card {
   border-radius: 6px;
   border-top: 3px solid #fff; border-left: 3px solid #fff;
   border-right: 3px solid #56616e; border-bottom: 3px solid #56616e;
 }
-.modal-head {
+.ms-sheet-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
   border-bottom: 1px solid var(--border);
 }
-.modal-head h2 {
+.ms-sheet-head h2 {
   font-size: 17px;
   font-weight: 800;
 }
-.modal-close {
+.ms-sheet-close {
   width: 30px;
   height: 30px;
   border-radius: 8px;
@@ -1328,8 +1350,8 @@ html[data-skin="win98"] .modal-panel {
   color: var(--ink-muted);
   font-size: 18px;
 }
-.modal-close:hover { background: var(--surface-2); color: var(--ink); }
-.modal-body {
+.ms-sheet-close:hover { background: var(--surface-2); color: var(--ink); }
+.ms-sheet-body {
   padding: 18px 20px 22px;
   display: flex;
   flex-direction: column;
@@ -1607,6 +1629,9 @@ html[data-skin="win98"] .modal-panel {
     </div>
   </div>
 
+  <!-- Inline Dock Fallback (activates automatically if a browser extension hides fixed overlays) -->
+  <div class="ms-inline-dock" id="msInlineDock" aria-hidden="true"></div>
+
   <!-- Game Cabinet -->
   <section class="cabinet" id="cabinet" aria-label="扫雷棋盘">
     <div class="cabinet-trim" aria-hidden="true"></div>
@@ -1696,14 +1721,14 @@ html[data-skin="win98"] .modal-panel {
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<!-- SETTINGS MODAL -->
-<div class="modal-backdrop" id="settingsModal" aria-hidden="true">
-  <div class="modal-panel" role="dialog" aria-labelledby="settingsTitle">
-    <div class="modal-head">
+<!-- SETTINGS SHEET -->
+<section class="ms-sheet-layer" id="msSettingsSheet" aria-hidden="true" aria-labelledby="settingsTitle">
+  <div class="ms-sheet-card">
+    <div class="ms-sheet-head">
       <h2 id="settingsTitle">游戏设置</h2>
-      <button type="button" class="modal-close" data-close="settingsModal" aria-label="关闭">×</button>
+      <button type="button" class="ms-sheet-close" data-close="msSettingsSheet" aria-label="关闭">×</button>
     </div>
-    <div class="modal-body">
+    <div class="ms-sheet-body">
       <div class="setting-row">
         <div>
           <div class="setting-label">特效强度</div>
@@ -1752,16 +1777,16 @@ html[data-skin="win98"] .modal-panel {
       </div>
     </div>
   </div>
-</div>
+</section>
 
-<!-- CUSTOM BOARD MODAL -->
-<div class="modal-backdrop" id="customModal" aria-hidden="true">
-  <div class="modal-panel" role="dialog" aria-labelledby="customTitle">
-    <div class="modal-head">
+<!-- CUSTOM BOARD SHEET -->
+<section class="ms-sheet-layer" id="msCustomSheet" aria-hidden="true" aria-labelledby="customTitle">
+  <div class="ms-sheet-card">
+    <div class="ms-sheet-head">
       <h2 id="customTitle">自定义棋盘参数</h2>
-      <button type="button" class="modal-close" data-close="customModal" aria-label="关闭">×</button>
+      <button type="button" class="ms-sheet-close" data-close="msCustomSheet" aria-label="关闭">×</button>
     </div>
-    <div class="modal-body">
+    <div class="ms-sheet-body">
       <div class="num-input-grid">
         <div class="field-col">
           <label for="customCols">宽度（列）</label>
@@ -1778,23 +1803,23 @@ html[data-skin="win98"] .modal-panel {
       </div>
       <div class="setting-desc" id="customDensityNote">当前雷密度：18.6%（建议 12%–22% 以获得最佳无猜推理体验）</div>
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
-        <button type="button" class="hud-action-btn" data-close="customModal">取消</button>
+        <button type="button" class="hud-action-btn" data-close="msCustomSheet">取消</button>
         <button type="button" class="hud-action-btn primary-glow" id="btnApplyCustom">应用并开局</button>
       </div>
     </div>
   </div>
-</div>
+</section>
 
-<!-- STATS MODAL -->
-<div class="modal-backdrop" id="statsModal" aria-hidden="true">
-  <div class="modal-panel" role="dialog" aria-labelledby="statsTitle" style="max-width:540px">
-    <div class="modal-head">
+<!-- STATS SHEET -->
+<section class="ms-sheet-layer" id="msStatsSheet" aria-hidden="true" aria-labelledby="statsTitle">
+  <div class="ms-sheet-card" style="max-width:540px">
+    <div class="ms-sheet-head">
       <h2 id="statsTitle">战绩与最佳纪录</h2>
-      <button type="button" class="modal-close" data-close="statsModal" aria-label="关闭">×</button>
+      <button type="button" class="ms-sheet-close" data-close="msStatsSheet" aria-label="关闭">×</button>
     </div>
-    <div class="modal-body" id="statsBody"></div>
+    <div class="ms-sheet-body" id="statsBody"></div>
   </div>
-</div>
+</section>
 
 <script>
 (() => {
@@ -4119,9 +4144,8 @@ function bindCellEvents(el, idx) {
   });
 }
 
-// Bulletproof right-click / middle-click / drag suppression across window, cabinet, tile gaps, and Edge release
+// Bulletproof right-click / middle-click / drag suppression scoped to the game cabinet & board release
 els.cabinet.oncontextmenu = () => false;
-document.querySelector('.main-stage').oncontextmenu = () => false;
 
 els.cabinet.addEventListener('mousedown', e => {
   if (e.button === 2) {
@@ -4151,7 +4175,7 @@ window.addEventListener('contextmenu', e => {
   if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.closest('a'))) {
     return;
   }
-  if (game.rightDownOnBoard || !el || el.closest('.main-stage, .cabinet, .board-viewport, .subbar')) {
+  if (game.rightDownOnBoard || (el && el.closest('#cabinet, .cabinet, .board-viewport'))) {
     e.preventDefault();
     e.stopPropagation();
     game.rightDownOnBoard = false;
@@ -4978,29 +5002,111 @@ function applySkinAndPrefs() {
 }
 
 /* ============================================================================
-   15. MODALS & CONTROLS WIRING
+   15. DIALOG SHEETS & CONTROLS WIRING
    ============================================================================ */
-function openModal(id) {
-  const m = document.getElementById(id);
-  m.classList.add('open');
-  m.setAttribute('aria-hidden', 'false');
+const SHEET_IDS = ['msSettingsSheet', 'msCustomSheet', 'msStatsSheet'];
+const sheetEls = Object.fromEntries(SHEET_IDS.map(id => [id, document.getElementById(id)]));
+const sheetDock = document.getElementById('msInlineDock');
+let activeInlineSheetId = null;
+
+function restoreCardFromDock() {
+  if (!activeInlineSheetId) return;
+  const host = sheetEls[activeInlineSheetId];
+  const card = sheetDock.querySelector('.ms-sheet-card');
+  if (host && card) host.appendChild(card);
+  sheetDock.classList.remove('open');
+  sheetDock.style.display = 'none';
+  sheetDock.setAttribute('aria-hidden', 'true');
+  activeInlineSheetId = null;
 }
+
+function dockSheetInline(id) {
+  const host = sheetEls[id];
+  if (!host) return;
+  const card = host.querySelector('.ms-sheet-card');
+  if (!card) return;
+  host.classList.remove('open');
+  host.style.display = 'none';
+  host.setAttribute('aria-hidden', 'true');
+  sheetDock.innerHTML = '';
+  sheetDock.appendChild(card);
+  sheetDock.classList.add('open');
+  sheetDock.style.display = 'flex';
+  sheetDock.setAttribute('aria-hidden', 'false');
+  activeInlineSheetId = id;
+  sheetDock.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function isSheetVisible(m) {
+  if (!m || !m.isConnected) return false;
+  const cs = getComputedStyle(m);
+  if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) return false;
+  const card = m.querySelector('.ms-sheet-card');
+  if (!card) return false;
+  const ccs = getComputedStyle(card);
+  if (ccs.display === 'none' || ccs.visibility === 'hidden' || parseFloat(ccs.opacity) < 0.05) return false;
+  const rect = card.getBoundingClientRect();
+  return rect.width >= 40 && rect.height >= 40;
+}
+
+function openModal(id) {
+  const wasSameInline = activeInlineSheetId === id;
+  closeAllModals();
+  if (wasSameInline) return;
+  const m = sheetEls[id] || document.getElementById(id);
+  if (!m) return;
+  if (!m.isConnected) {
+    dockSheetInline(id);
+    return;
+  }
+  m.classList.add('open');
+  m.style.display = 'flex';
+  m.setAttribute('aria-hidden', 'false');
+
+  // Auto-fallback to inline dock if a browser extension forces fixed layers hidden
+  const verifyVisible = () => {
+    if (!m.classList.contains('open')) return;
+    if (!isSheetVisible(m)) {
+      dockSheetInline(id);
+    }
+  };
+  requestAnimationFrame(verifyVisible);
+  setTimeout(verifyVisible, 140);
+}
+
 function closeModal(id) {
-  const m = document.getElementById(id);
+  if (activeInlineSheetId === id) {
+    restoreCardFromDock();
+  }
+  const m = sheetEls[id] || document.getElementById(id);
+  if (!m) return;
   m.classList.remove('open');
+  m.style.display = 'none';
   m.setAttribute('aria-hidden', 'true');
 }
+
 function closeAllModals() {
-  ['settingsModal', 'customModal', 'statsModal'].forEach(closeModal);
+  restoreCardFromDock();
+  SHEET_IDS.forEach(id => {
+    const m = sheetEls[id] || document.getElementById(id);
+    if (!m) return;
+    m.classList.remove('open');
+    m.style.display = 'none';
+    m.setAttribute('aria-hidden', 'true');
+  });
+}
+
+function hasAnyOpenSheet() {
+  return Boolean(activeInlineSheetId || document.querySelector('.ms-sheet-layer.open'));
 }
 
 function openCustomModal() {
   const spec = getActiveShape() === 'hex' ? store.customHex : store.customSquare;
-  document.getElementById('customCols').value = String(spec.cols);
-  document.getElementById('customRows').value = String(spec.rows);
-  document.getElementById('customMines').value = String(spec.mines);
+  document.getElementById('customCols').value = String(spec?.cols || 20);
+  document.getElementById('customRows').value = String(spec?.rows || 14);
+  document.getElementById('customMines').value = String(spec?.mines || 52);
   updateCustomDensityPreview();
-  openModal('customModal');
+  openModal('msCustomSheet');
 }
 
 function updateCustomDensityPreview() {
@@ -5014,8 +5120,11 @@ function updateCustomDensityPreview() {
 }
 
 function openStatsModal() {
-  const s = store.stats;
-  const wr = s.totalGames > 0 ? `${Math.round((s.totalWins / s.totalGames) * 100)}%` : '--';
+  const s = store.stats || DEFAULT_SAVE.stats;
+  const records = s.records || {};
+  const totalGames = Number(s.totalGames) || 0;
+  const totalWins = Number(s.totalWins) || 0;
+  const wr = totalGames > 0 ? `${Math.round((totalWins / totalGames) * 100)}%` : '--';
   const rows = [
     ['经典 · 初级 9×9', 'classic_easy'],
     ['经典 · 中级 16×16', 'classic_medium'],
@@ -5024,27 +5133,32 @@ function openStatsModal() {
     ['六边形 · 标准 14×12', 'hex_medium'],
     ['六边形 · 大型 20×14', 'hex_hard']
   ].map(([label, key]) => {
-    const r = s.records[key];
+    const r = records[key];
+    const bestTime = r && r.bestTime !== null && r.bestTime !== undefined && Number.isFinite(Number(r.bestTime))
+      ? `${Number(r.bestTime)}s` : '--';
+    const best3bvsNum = r ? Number(r.best3bvs) : 0;
+    const best3bvs = Number.isFinite(best3bvsNum) && best3bvsNum > 0 ? best3bvsNum.toFixed(2) : '--';
+    const pureWins = r && Number.isFinite(Number(r.pureWins)) ? Number(r.pureWins) : 0;
     return `<tr>
       <td><strong>${label}</strong></td>
-      <td>${r && r.bestTime !== null ? `${r.bestTime}s` : '--'}</td>
-      <td>${r && r.best3bvs > 0 ? r.best3bvs.toFixed(2) : '--'}</td>
-      <td>${r ? r.pureWins : 0}</td>
+      <td>${bestTime}</td>
+      <td>${best3bvs}</td>
+      <td>${pureWins}</td>
     </tr>`;
   }).join('');
 
   document.getElementById('statsBody').innerHTML = `
     <div class="stats-summary">
       <div class="stat-card">
-        <div class="stat-card-val">${s.totalWins} / ${s.totalGames}</div>
+        <div class="stat-card-val">${totalWins} / ${totalGames}</div>
         <div class="stat-card-lbl">胜场 / 总局数（胜率 ${wr}）</div>
       </div>
       <div class="stat-card">
-        <div class="stat-card-val">${s.bestStreak}</div>
-        <div class="stat-card-lbl">最长连胜（当前 ${s.currentStreak}）</div>
+        <div class="stat-card-val">${Number(s.bestStreak) || 0}</div>
+        <div class="stat-card-lbl">最长连胜（当前 ${Number(s.currentStreak) || 0}）</div>
       </div>
       <div class="stat-card">
-        <div class="stat-card-val">第 ${s.gauntletBestFloor || 0} 层</div>
+        <div class="stat-card-val">第 ${Number(s.gauntletBestFloor) || 0} 层</div>
         <div class="stat-card-lbl">无尽爬塔最高纪录</div>
       </div>
     </div>
@@ -5054,7 +5168,7 @@ function openStatsModal() {
     </table>
     <div class="setting-desc">注：使用过「智能提示」的对局不计入“纯推理”最快速度榜单，保证竞速含金量。</div>
   `;
-  openModal('statsModal');
+  openModal('msStatsSheet');
 }
 
 // Header Mode Tabs
@@ -5137,13 +5251,13 @@ document.getElementById('btnMute').addEventListener('click', () => {
   showToast(store.prefs.muted ? '音效已静音' : '音效已开启');
 });
 document.getElementById('btnStats').addEventListener('click', openStatsModal);
-document.getElementById('btnSettings').addEventListener('click', () => openModal('settingsModal'));
+document.getElementById('btnSettings').addEventListener('click', () => openModal('msSettingsSheet'));
 
-// Modal Closes
+// Sheet Closes
 document.querySelectorAll('[data-close]').forEach(btn => {
   btn.addEventListener('click', () => closeModal(btn.dataset.close));
 });
-document.querySelectorAll('.modal-backdrop').forEach(bd => {
+document.querySelectorAll('.ms-sheet-layer').forEach(bd => {
   bd.addEventListener('click', e => { if (e.target === bd) closeModal(bd.id); });
 });
 
@@ -5193,14 +5307,14 @@ document.getElementById('btnApplyCustom').addEventListener('click', () => {
   else store.customSquare = { cols: c, rows: r, mines: m };
   saveStore();
   game.diff = 'custom';
-  closeModal('customModal');
+  closeModal('msCustomSheet');
   startNewGame();
 });
 
 // Keyboard Shortcuts (PC Power-User Workflow)
 document.addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-  const anyModalOpen = document.querySelector('.modal-backdrop.open');
+  const anyModalOpen = hasAnyOpenSheet();
   if (e.key === 'Escape') {
     if (anyModalOpen) closeAllModals();
     else clearHint();
