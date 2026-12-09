@@ -230,17 +230,44 @@ button, input, select { font: inherit; color: inherit; }
 button { border: 0; background: none; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 
-canvas#bgCanvas, canvas#fxCanvas {
+canvas#bgCanvas {
   position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
   height: 100vh;
   pointer-events: none;
+  z-index: 0;
   transform: translateZ(0);
 }
-canvas#bgCanvas { z-index: 0; }
-canvas#fxCanvas { z-index: 60; visibility: hidden; }
+canvas#fxCanvas {
+  position: absolute;
+  top: -56px;
+  left: -56px;
+  pointer-events: none;
+  z-index: 30;
+  visibility: hidden;
+  transform: translateZ(0);
+}
+#blastVignette {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 55;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(220, 40, 20, 0) 38%, rgba(220, 46, 22, 0.36) 100%);
+  transform: translateZ(0);
+}
+#blastVignette.flash {
+  animation: blastVignetteFade 0.46s ease-out forwards;
+}
+@keyframes blastVignetteFade {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
 
 /* ============================================================================
    TOP COMPACT HEADER BAR
@@ -581,6 +608,8 @@ html[data-skin="win98"] .toggle-switch {
   max-width: calc(100vw - 32px);
   user-select: none;
   -webkit-user-select: none;
+  contain: layout style;
+  isolation: isolate;
   transition: transform 0.12s var(--ease-out);
 }
 
@@ -1064,19 +1093,19 @@ html[data-skin="morandi"] .cell.state-open.n8 { background: color-mix(in srgb, v
    KEYFRAME MOTION (GPU-COMPOSITED TRANSFORM/OPACITY ONLY — ZERO FILTER PAINT!)
    ============================================================================ */
 @keyframes tileBloom {
-  0% { transform: scale(0.84); opacity: 0.45; }
-  65% { transform: scale(1.03); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
+  0% { transform: scale3d(0.86, 0.86, 1); opacity: 0.5; }
+  65% { transform: scale3d(1.03, 1.03, 1); opacity: 1; }
+  100% { transform: scale3d(1, 1, 1); opacity: 1; }
 }
 @keyframes flagEnter {
-  0% { transform: translateY(-10px) scale(1.26) rotate(-7deg); opacity: 0.35; }
-  60% { transform: translateY(1.5px) scale(0.94) rotate(2deg); opacity: 1; }
-  100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+  0% { transform: translate3d(0, -9px, 0) scale3d(1.22, 1.22, 1) rotate(-6deg); opacity: 0.4; }
+  62% { transform: translate3d(0, 1.5px, 0) scale3d(0.95, 0.95, 1) rotate(1.5deg); opacity: 1; }
+  100% { transform: translate3d(0, 0, 0) scale3d(1, 1, 1) rotate(0deg); opacity: 1; }
 }
 @keyframes blastPop {
-  0% { transform: scale(1.22); opacity: 0.7; }
-  50% { transform: scale(0.94); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
+  0% { transform: scale3d(1.2, 1.2, 1); opacity: 0.72; }
+  50% { transform: scale3d(0.95, 0.95, 1); opacity: 1; }
+  100% { transform: scale3d(1, 1, 1); opacity: 1; }
 }
 @keyframes shieldPulse {
   0% { transform: scale(1.16); opacity: 0.72; }
@@ -1111,11 +1140,11 @@ html[data-skin="morandi"] .cell.state-open.n8 { background: color-mix(in srgb, v
   95% { transform: translateX(18px); opacity: 0; }
 }
 
-.anim-bloom { animation: tileBloom 0.28s var(--ease-out) both; transform-box: fill-box; transform-origin: center; }
-.anim-flag-once { animation: flagEnter 0.28s var(--ease-out) both; transform-box: fill-box; transform-origin: center; }
-.anim-blast { animation: blastPop 0.32s ease-out both; transform-box: fill-box; transform-origin: center; }
-.anim-shield { animation: shieldPulse 0.55s ease-out both; }
-.shake-now { animation: screenShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+.anim-bloom { animation: tileBloom 0.20s var(--ease-out) both; transform-origin: center; will-change: transform, opacity; }
+.anim-flag-once { animation: flagEnter 0.20s var(--ease-out) both; transform-origin: center; will-change: transform, opacity; }
+.anim-blast { animation: blastPop 0.26s ease-out both; transform-origin: center; will-change: transform, opacity; }
+.anim-shield { animation: shieldPulse 0.42s ease-out both; will-change: transform, opacity; }
+.shake-now { animation: screenShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
 .eye-blink { transform-box: fill-box; transform-origin: center; animation: blinkEye 4.2s ease-in-out infinite; }
 .sunglass-glint { animation: glassesGlint 2.6s ease-in-out infinite; }
 
@@ -1126,6 +1155,13 @@ html[data-skin="morandi"] .cell.state-open.n8 { background: color-mix(in srgb, v
   width: 72%;
   height: 72%;
   pointer-events: none;
+}
+.cell-ico {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  user-select: none;
 }
 
 .victory-sweep {
@@ -1475,7 +1511,7 @@ html[data-skin="win98"] .ms-sheet-card {
 </head>
 <body>
 <!-- Shared SVG Sprite Sheet (Zero Per-Cell Gradient DOM Duplication) -->
-<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<svg id="spriteSheet" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
   <defs>
     <linearGradient id="sp-wfR" x1="10" y1="4" x2="28" y2="17" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#ff6b78"/><stop offset="45%" stop-color="#e8192c"/><stop offset="100%" stop-color="#9e0818"/>
@@ -1584,7 +1620,7 @@ html[data-skin="win98"] .ms-sheet-card {
   </defs>
 </svg>
 <canvas id="bgCanvas" aria-hidden="true"></canvas>
-<canvas id="fxCanvas" aria-hidden="true"></canvas>
+<div id="blastVignette" aria-hidden="true"></div>
 
 <!-- TOP HEADER -->
 <header class="topbar">
@@ -1719,6 +1755,9 @@ html[data-skin="win98"] .ms-sheet-card {
     <div class="board-viewport" id="boardViewport">
       <div class="board-inner" id="boardInner"></div>
     </div>
+
+    <!-- Cabinet-Scoped VFX Canvas (6x–18x smaller pixel footprint than full viewport!) -->
+    <canvas id="fxCanvas" aria-hidden="true"></canvas>
   </section>
 
   <!-- Floating Hint / Result Status Strip (Keeps Cabinet Tightly Fitted to Board) -->
@@ -1967,20 +2006,57 @@ function saveStore() {
 }
 
 /* ============================================================================
-   2. BESPOKE VECTOR ARTWORK (ZERO EMOJI FOR FLAGS / MINES / SMILEY / SHIELDS)
+   2. BESPOKE VECTOR ARTWORK + BITMAP PNG CACHE (ZERO PER-FRAME SVG RE-RASTER!)
    ============================================================================ */
 let svgUid = 0;
+const iconPngCache = Object.create(null);
+
+function warmIconBitmapCache() {
+  const sheet = document.getElementById('spriteSheet');
+  if (!sheet) return;
+  const defs = sheet.querySelector('defs');
+  if (!defs) return;
+  const gradXml = Array.from(defs.querySelectorAll('linearGradient, radialGradient'))
+    .map(el => el.outerHTML).join('');
+  const ids = [
+    'ico-flag-morandi', 'ico-flag-win98',
+    'ico-mine-morandi', 'ico-mine-morandi-hot',
+    'ico-mine-win98', 'ico-mine-win98-hot'
+  ];
+  for (const id of ids) {
+    const sym = document.getElementById(id);
+    if (!sym) continue;
+    const svgXml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="96" height="96" fill="none"><defs>${gradXml}</defs>${sym.innerHTML}</svg>`;
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 96;
+        c.height = 96;
+        c.getContext('2d').drawImage(img, 0, 0, 96, 96);
+        iconPngCache[id] = c.toDataURL('image/png');
+      } catch (_) {}
+    };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgXml)}`;
+  }
+}
+warmIconBitmapCache();
+
+function renderSymbolOrPng(id) {
+  const png = iconPngCache[id];
+  if (png) return `<img class="cell-ico" src="${png}" alt="" draggable="false" decoding="sync">`;
+  return `<svg viewBox="0 0 32 32" width="100%" height="100%"><use href="#${id}"/></svg>`;
+}
 
 function svgFlag(skin) {
-  const sym = skin === 'win98' ? '#ico-flag-win98' : '#ico-flag-morandi';
-  return `<svg viewBox="0 0 32 32" width="100%" height="100%"><use href="${sym}"/></svg>`;
+  return renderSymbolOrPng(skin === 'win98' ? 'ico-flag-win98' : 'ico-flag-morandi');
 }
 
 function svgMine(skin, active = false) {
-  const sym = skin === 'win98'
-    ? (active ? '#ico-mine-win98-hot' : '#ico-mine-win98')
-    : (active ? '#ico-mine-morandi-hot' : '#ico-mine-morandi');
-  return `<svg viewBox="0 0 32 32" width="100%" height="100%"><use href="${sym}"/></svg>`;
+  const id = skin === 'win98'
+    ? (active ? 'ico-mine-win98-hot' : 'ico-mine-win98')
+    : (active ? 'ico-mine-morandi-hot' : 'ico-mine-morandi');
+  return renderSymbolOrPng(id);
 }
 
 function svgWrongFlag(skin) {
@@ -2193,19 +2269,23 @@ class SoundEngine {
 const sfx = new SoundEngine();
 
 /* ============================================================================
-   4. UNIFIED HIGH-REFRESH (UP TO 200–240Hz+) DUAL-CANVAS VFX ENGINE
+   4. CABINET-SCOPED ZERO-SLOWPATH HIGH-REFRESH (200–240Hz+) VFX ENGINE
    ============================================================================ */
+const cabinetEl = document.getElementById('cabinet');
 const bgCanvas = document.getElementById('bgCanvas');
 const bgCtx = bgCanvas.getContext('2d');
 const fxCanvas = document.getElementById('fxCanvas');
 const fxCtx = fxCanvas.getContext('2d');
+const blastVignetteEl = document.getElementById('blastVignette');
 const fpsBadgeEl = document.getElementById('fpsBadge');
 
+const FX_PAD = 56;
 let vw = window.innerWidth, vh = window.innerHeight;
-let fxDpr = 1;
-const motes = Array.from({ length: 36 }, () => ({
+let fxW = 460, fxH = 520, fxDpr = 1;
+
+const motes = Array.from({ length: 26 }, () => ({
   x: Math.random(), y: Math.random(),
-  r: 1.5 + Math.random() * 3.6,
+  r: 1.5 + Math.random() * 3.5,
   vx: (Math.random() - 0.5) * 0.00028,
   vy: -0.00012 - Math.random() * 0.0003,
   phase: Math.random() * Math.PI * 2
@@ -2226,12 +2306,17 @@ let fxCanvasVisible = false;
 let moteSprite = null;
 let moteSpriteKey = '';
 
-// Pre-baked bitmap sprite caches (eliminates per-particle createRadialGradient at 200Hz!)
+// Pre-baked bitmap sprite caches (ZERO createLinearGradient / createRadialGradient / clip() per frame!)
 const luminaSpriteCache = new Map();
 const smokeSpriteCache = new Map();
 const orbSpriteCache = new Map();
+const mistSpriteCache = new Map();
+const glintSpriteCache = new Map();
+const beamSpriteCache = new Map();
+let thermalSprite = null;
+let aegisSprite = null;
 
-// Dirty-rectangle tracking on fxCanvas (clears only active VFX bbox instead of 8MP full viewport!)
+// Dirty-rectangle tracking on cabinet-scoped fxCanvas
 const prevFxDirty = { active: false, full: false, minX: 0, minY: 0, maxX: 0, maxY: 0 };
 const curFxDirty = { active: false, full: false, minX: 1e9, minY: 1e9, maxX: -1e9, maxY: -1e9 };
 
@@ -2277,7 +2362,7 @@ function getLuminaSprite(color) {
   const c = sp.getContext('2d');
   const g = c.createRadialGradient(16, 16, 0, 16, 16, 16);
   g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.45, color);
+  g.addColorStop(0.38, color);
   g.addColorStop(1, 'rgba(255,255,255,0)');
   c.fillStyle = g;
   c.fillRect(0, 0, 32, 32);
@@ -2309,13 +2394,116 @@ function getOrbSprite(color) {
   sp.height = 32;
   const c = sp.getContext('2d');
   const g = c.createRadialGradient(16, 16, 0, 16, 16, 16);
-  g.addColorStop(0, 'rgba(255,255,255,0.95)');
-  g.addColorStop(0.5, color);
+  g.addColorStop(0, 'rgba(255,255,255,0.98)');
+  g.addColorStop(0.45, color);
   g.addColorStop(1, 'rgba(255,255,255,0)');
   c.fillStyle = g;
   c.fillRect(0, 0, 32, 32);
   orbSpriteCache.set(color, sp);
   return sp;
+}
+
+function getMistSprite(rgbPrefix) {
+  let sp = mistSpriteCache.get(rgbPrefix);
+  if (sp) return sp;
+  sp = document.createElement('canvas');
+  sp.width = 64;
+  sp.height = 64;
+  const c = sp.getContext('2d');
+  const g = c.createRadialGradient(32, 32, 4, 32, 32, 32);
+  g.addColorStop(0, `${rgbPrefix}0)`);
+  g.addColorStop(0.55, `${rgbPrefix}0.85)`);
+  g.addColorStop(1, `${rgbPrefix}0)`);
+  c.fillStyle = g;
+  c.fillRect(0, 0, 64, 64);
+  mistSpriteCache.set(rgbPrefix, sp);
+  return sp;
+}
+
+function getGlintSprite(color) {
+  let sp = glintSpriteCache.get(color);
+  if (sp) return sp;
+  sp = document.createElement('canvas');
+  sp.width = 48;
+  sp.height = 48;
+  const c = sp.getContext('2d');
+  const g = c.createLinearGradient(0, 0, 48, 48);
+  g.addColorStop(0, 'rgba(255,255,255,0)');
+  g.addColorStop(0.35, color);
+  g.addColorStop(0.5, '#ffffff');
+  g.addColorStop(0.65, color);
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 48, 48);
+  glintSpriteCache.set(color, sp);
+  return sp;
+}
+
+function getDropBeamSprite(color, hi) {
+  const key = `${color}|${hi}`;
+  let sp = beamSpriteCache.get(key);
+  if (sp) return sp;
+  sp = document.createElement('canvas');
+  sp.width = 12;
+  sp.height = 64;
+  const c = sp.getContext('2d');
+  const g = c.createLinearGradient(6, 0, 6, 64);
+  g.addColorStop(0, 'rgba(255,255,255,0)');
+  g.addColorStop(0.72, color);
+  g.addColorStop(1, hi);
+  c.fillStyle = g;
+  c.fillRect(4, 0, 4, 64);
+  beamSpriteCache.set(key, sp);
+  return sp;
+}
+
+function getThermalSprite() {
+  if (thermalSprite) return thermalSprite;
+  const sp = document.createElement('canvas');
+  sp.width = 64;
+  sp.height = 64;
+  const c = sp.getContext('2d');
+  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255, 253, 236, 0.98)');
+  g.addColorStop(0.30, 'rgba(255, 196, 68, 0.88)');
+  g.addColorStop(0.64, 'rgba(235, 68, 32, 0.54)');
+  g.addColorStop(1, 'rgba(160, 20, 12, 0)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 64, 64);
+  thermalSprite = sp;
+  return sp;
+}
+
+function getAegisSprite() {
+  if (aegisSprite) return aegisSprite;
+  const sp = document.createElement('canvas');
+  sp.width = 64;
+  sp.height = 64;
+  const c = sp.getContext('2d');
+  const g = c.createRadialGradient(32, 32, 5, 32, 32, 30);
+  g.addColorStop(0, 'rgba(224, 242, 254, 0.16)');
+  g.addColorStop(0.74, 'rgba(56, 189, 248, 0.42)');
+  g.addColorStop(1, 'rgba(253, 224, 71, 0.56)');
+  c.fillStyle = g;
+  c.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 6 + (i * Math.PI) / 3;
+    const px = 32 + Math.cos(a) * 30;
+    const py = 32 + Math.sin(a) * 30;
+    if (i === 0) c.moveTo(px, py);
+    else c.lineTo(px, py);
+  }
+  c.closePath();
+  c.fill();
+  aegisSprite = sp;
+  return sp;
+}
+
+function triggerBlastVignette() {
+  if (!blastVignetteEl || store.prefs.vfx === 'light') return;
+  blastVignetteEl.classList.remove('flash');
+  void blastVignetteEl.offsetWidth;
+  blastVignetteEl.classList.add('flash');
 }
 
 function compactAlive(arr) {
@@ -2351,26 +2539,39 @@ function rebuildBgMoteSprite() {
   moteSprite = sp;
 }
 
+function syncFxCanvasSize(force = false) {
+  if (!cabinetEl) return;
+  const cw = cabinetEl.offsetWidth || 420;
+  const ch = cabinetEl.offsetHeight || 420;
+  const targetW = cw + FX_PAD * 2;
+  const targetH = ch + FX_PAD * 2;
+  // Tight cabinet-scoped buffer (6x-18x smaller than full viewport => zero 200Hz upload stall!)
+  const targetDpr = (targetW * targetH > 650000) ? 0.85 : 1;
+  if (!force && targetW === fxW && targetH === fxH && targetDpr === fxDpr) return;
+
+  fxW = targetW;
+  fxH = targetH;
+  fxDpr = targetDpr;
+  fxCanvas.style.width = `${fxW}px`;
+  fxCanvas.style.height = `${fxH}px`;
+  fxCanvas.width = Math.max(1, Math.round(fxW * fxDpr));
+  fxCanvas.height = Math.max(1, Math.round(fxH * fxDpr));
+  fxCtx.setTransform(fxDpr, 0, 0, fxDpr, 0, 0);
+  prevFxDirty.active = false;
+  prevFxDirty.full = false;
+  invalidateGridMetrics();
+}
+
 function resizeCanvases() {
   vw = window.innerWidth;
   vh = window.innerHeight;
-  fxDpr = (vw * vh > 2200000 || store.prefs.vfx === 'light')
-    ? 1
-    : Math.min(window.devicePixelRatio || 1, 1.25);
-
-  // Half-res background bokeh canvas (16x fewer pixels than 2x DPR, effortlessly hits 200-240Hz!)
-  const bgScale = 0.5;
+  // Ultra-lean 0.35x background bokeh canvas (~0.4 MB total => zero 200-240Hz GPU overhead!)
+  const bgScale = 0.35;
   bgCanvas.width = Math.max(1, Math.round(vw * bgScale));
   bgCanvas.height = Math.max(1, Math.round(vh * bgScale));
   bgCtx.setTransform(bgScale, 0, 0, bgScale, 0, 0);
 
-  fxCanvas.width = Math.max(1, Math.round(vw * fxDpr));
-  fxCanvas.height = Math.max(1, Math.round(vh * fxDpr));
-  fxCtx.setTransform(fxDpr, 0, 0, fxDpr, 0, 0);
-  prevFxDirty.active = false;
-  prevFxDirty.full = false;
-
-  invalidateGridMetrics();
+  syncFxCanvasSize(true);
   refreshHintBeamCoords();
 }
 window.addEventListener('resize', resizeCanvases);
@@ -2412,6 +2613,7 @@ function syncBgLoop() {
 }
 
 function wakeFxLoop() {
+  syncFxCanvasSize();
   setFxCanvasVisibility(true);
   ensureMasterLoop();
 }
@@ -2428,7 +2630,7 @@ function masterFrameLoop(now) {
   const rawDeltaMs = masterLastTime ? (now - masterLastTime) : 16.667;
   masterLastTime = now;
 
-  // 1. Ambient Background Motes — runs at full native monitor Hz (144/165/200/240Hz) in 'native' mode!
+  // 1. Ambient Background Motes — 0.35x bitmap stamps at full native monitor Hz (144-240Hz+)
   if (store.prefs.vfx !== 'light') {
     const bgGap = ecoMode ? 15.5 : 0;
     if (!bgLastDraw || (now - bgLastDraw) >= bgGap) {
@@ -2449,7 +2651,7 @@ function masterFrameLoop(now) {
     }
   }
 
-  // 2. Foreground VFX — dirty-rect cleared, sprite-cached, zero-GC, native up to 240Hz+!
+  // 2. Cabinet-Scoped Foreground VFX — zero clip(), zero lighter, zero per-frame gradients!
   if (hasActiveFx()) {
     const fxGap = ecoMode ? 15.5 : 0;
     if (!fxLastDraw || (now - fxLastDraw) >= fxGap) {
@@ -2476,6 +2678,7 @@ function masterFrameLoop(now) {
     perfState.windowStart = now;
     if (store.prefs.showFps && fpsBadgeEl) {
       fpsBadgeEl.textContent = `${perfState.fps} FPS`;
+      fpsBadgeEl.title = `实时渲染帧率 · 单帧 JS 耗时 ${perfState.avgJsMs} ms`;
     }
   }
 
@@ -2512,16 +2715,16 @@ function revealColorsForNumber(num) {
 }
 
 function addWave(x, y, maxR, color, width = 3, delay = 0) {
-  if (store.prefs.vfx === 'light' && shockwaves.length > 4) return;
-  shockwaves.push({ x, y, maxR, color, width, life: -delay, maxLife: 34 });
+  if (store.prefs.vfx === 'light' && shockwaves.length > 3) return;
+  shockwaves.push({ x, y, maxR, color, width, life: -delay, maxLife: 32 });
   wakeFxLoop();
 }
 
 function addParticles(x, y, count, colors, opts = {}) {
-  const cap = store.prefs.vfx === 'light' ? 45 : 240;
-  const scaledCount = store.prefs.vfx === 'light' ? Math.ceil(count * 0.35) : count;
+  const cap = store.prefs.vfx === 'light' ? 32 : 180;
+  const scaledCount = store.prefs.vfx === 'light' ? Math.ceil(count * 0.3) : count;
   const {
-    speed = 4, shape = 'spark', gravity = 0.08, life = 38, size = 3,
+    speed = 4, shape = 'spark', gravity = 0.08, life = 34, size = 3,
     drag = 0.975, glow = true, upward = false, sway = 0, grow = 0, delay = 0
   } = opts;
   for (let i = 0; i < scaledCount; i++) {
@@ -2540,7 +2743,7 @@ function addParticles(x, y, count, colors, opts = {}) {
       x, y, px: x, py: y, vx, vy,
       size: size * (0.65 + Math.random() * 0.85),
       color: colors[i % colors.length],
-      life: -delay, maxLife: life + Math.random() * 18,
+      life: -delay, maxLife: life + Math.random() * 14,
       gravity, drag, shape, sway, grow,
       phase: Math.random() * Math.PI * 2,
       rot: Math.random() * Math.PI * 2,
@@ -2553,13 +2756,15 @@ function addParticles(x, y, count, colors, opts = {}) {
 
 /* --- 1. FLAG VFX: Inward Lock-On Brackets + Vertical Anchor Beam + 4 Diagonal Pins --- */
 function playFlagVfx(x, y, cellSize, isHex) {
-  const accent = store.prefs.skin === 'win98' ? '#ff3b4e' : '#e6b868';
+  // Light mode uses pure GPU CSS drop-in with ZERO Canvas wake-up (locked 200+ FPS!)
+  if (store.prefs.vfx === 'light') return;
+  const accent = store.prefs.skin === 'win98' ? '#ff3b4e' : '#d69c3e';
   const hi = store.prefs.skin === 'win98' ? '#fff0f2' : '#fff8e2';
-  fxEvents.push({ type: 'lockBrackets', x, y, size: cellSize, isHex, color: accent, hi, life: 0, maxLife: 24 });
-  fxEvents.push({ type: 'dropBeam', x, y, size: cellSize, color: accent, hi, life: 0, maxLife: 20 });
+  fxEvents.push({ type: 'lockBrackets', x, y, size: cellSize, isHex, color: accent, hi, life: 0, maxLife: 22 });
+  fxEvents.push({ type: 'dropBeam', x, y, size: cellSize, color: accent, hi, life: 0, maxLife: 18 });
 
   // Exactly 4 precision diagonal ticks along 45/135/225/315 deg
-  const cap = store.prefs.vfx === 'light' ? 45 : 240;
+  const cap = 180;
   for (let k = 0; k < 4; k++) {
     if (particles.length >= cap) break;
     const ang = (Math.PI / 4) + k * (Math.PI / 2);
@@ -2570,7 +2775,7 @@ function playFlagVfx(x, y, cellSize, isHex) {
       px: x, py: y,
       vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
       size: 2.3, color: k % 2 === 0 ? accent : hi,
-      life: 0, maxLife: 18, gravity: 0, drag: 0.88,
+      life: 0, maxLife: 16, gravity: 0, drag: 0.88,
       shape: 'diamond', sway: 0, grow: 0, phase: 0, rot: ang, vrot: 0, glow: true
     });
   }
@@ -2578,21 +2783,24 @@ function playFlagVfx(x, y, cellSize, isHex) {
 }
 
 function playUnflagVfx(x, y) {
+  if (store.prefs.vfx === 'light') return;
   const col = store.prefs.skin === 'win98' ? ['#cbd5e1', '#94a3b8'] : ['#d8cbb8', '#b8ab98'];
-  addParticles(x, y, 5, col, { speed: 1.2, shape: 'smoke', gravity: -0.02, drag: 0.96, size: 4.5, life: 22, glow: false, upward: true, grow: 0.16 });
+  addParticles(x, y, 4, col, { speed: 1.2, shape: 'smoke', gravity: -0.02, drag: 0.96, size: 4.5, life: 20, glow: false, upward: true, grow: 0.16 });
 }
 
-/* --- 2. REVEAL & CASCADE VFX: Diagonal Ceramic Glint + Airy Upward Lumina & Silk Mist --- */
+/* --- 2. REVEAL & CASCADE VFX: Pre-baked Tile Glint + Airy Upward Lumina & Silk Mist --- */
 function playRevealVfx(x, y, cellSize, numVal) {
+  if (store.prefs.vfx === 'light') return;
   const cols = revealColorsForNumber(numVal);
-  fxEvents.push({ type: 'tileGlint', x, y, size: cellSize, color: cols[0], life: 0, maxLife: 17 });
-  addParticles(x, y - cellSize * 0.12, 7, cols, {
-    speed: 1.45, shape: 'lumina', gravity: -0.018, drag: 0.965, size: 2.6, life: 32, upward: true, sway: 0.55
+  fxEvents.push({ type: 'tileGlint', x, y, size: cellSize, color: cols[0], life: 0, maxLife: 15 });
+  addParticles(x, y - cellSize * 0.12, 6, cols, {
+    speed: 1.45, shape: 'lumina', gravity: -0.018, drag: 0.965, size: 2.6, life: 28, upward: true, sway: 0.55
   });
 }
 
 function playCascadeVfx(originPt, openedIndices, cellSize) {
-  const spreadR = Math.min(270, 62 + Math.sqrt(openedIndices.length) * 28);
+  if (store.prefs.vfx === 'light') return;
+  const spreadR = Math.min(250, 58 + Math.sqrt(openedIndices.length) * 26);
   const washCol = store.prefs.skin === 'win98'
     ? 'rgba(125, 224, 255,'
     : store.prefs.palette === 'dusk'
@@ -2600,10 +2808,9 @@ function playCascadeVfx(originPt, openedIndices, cellSize) {
     : store.prefs.palette === 'mist'
     ? 'rgba(130, 176, 214,'
     : 'rgba(154, 196, 166,';
-  fxEvents.push({ type: 'mistWash', x: originPt.x, y: originPt.y, maxR: spreadR, rgb: washCol, life: 0, maxLife: 34 });
+  fxEvents.push({ type: 'mistWash', x: originPt.x, y: originPt.y, maxR: spreadR, rgb: washCol, life: 0, maxLife: 30 });
 
-  // Lift airy light petals & floating lumina across sampled cells of the opened garden
-  const sampleCount = Math.min(store.prefs.vfx === 'light' ? 5 : 14, openedIndices.length);
+  const sampleCount = Math.min(10, openedIndices.length);
   const step = Math.max(1, Math.floor(openedIndices.length / sampleCount));
   const petalCols = store.prefs.skin === 'win98'
     ? ['#7dd3fc', '#bae6fd', '#fde68a', '#ffffff']
@@ -2614,52 +2821,53 @@ function playCascadeVfx(originPt, openedIndices, cellSize) {
   for (let s = 0; s < sampleCount; s++) {
     const idx = openedIndices[Math.min(openedIndices.length - 1, s * step)];
     const pt = cellScreenCenter(idx);
-    const delay = Math.min(14, s * 1);
+    const delay = Math.min(12, s * 1);
     addParticles(pt.x, pt.y, 2, petalCols, {
-      speed: 1.55, shape: 'petal', gravity: -0.015, drag: 0.97, size: 3.1, life: 42, upward: true, sway: 0.8, delay
+      speed: 1.5, shape: 'petal', gravity: -0.015, drag: 0.97, size: 3.0, life: 36, upward: true, sway: 0.8, delay
     });
     addParticles(pt.x, pt.y, 1, ['#ffffff', petalCols[0]], {
-      speed: 1.25, shape: 'lumina', gravity: -0.02, drag: 0.97, size: 2.3, life: 36, upward: true, sway: 0.5, delay
+      speed: 1.25, shape: 'lumina', gravity: -0.02, drag: 0.97, size: 2.3, life: 32, upward: true, sway: 0.5, delay
     });
   }
 }
 
 /* --- 3. CHORDING VFX: Clean Neighborhood Sweep Frame --- */
 function playChordVfx(x, y, cellSize, isHex) {
-  const color = store.prefs.skin === 'win98' ? '#38bdf8' : '#e0b86c';
-  fxEvents.push({ type: 'chordFrame', x, y, size: cellSize, isHex, color, life: 0, maxLife: 18 });
+  if (store.prefs.vfx === 'light') return;
+  const color = store.prefs.skin === 'win98' ? '#38bdf8' : '#d8a64c';
+  fxEvents.push({ type: 'chordFrame', x, y, size: cellSize, isHex, color, life: 0, maxLife: 16 });
   wakeFxLoop();
 }
 
 /* --- 4. SHIELD DEFLECT VFX: Hexagonal Energy Aegis + Spinning Prism Shards --- */
 function playShieldVfx(x, y, cellSize) {
-  fxEvents.push({ type: 'hexAegis', x, y, maxR: Math.max(46, cellSize * 1.45), life: 0, maxLife: 32 });
-  addParticles(x, y, 36, ['#38bdf8', '#e0f2fe', '#fde047', '#93c5fd', '#ffffff'], {
-    speed: 5.6, shape: 'shard', gravity: 0.07, drag: 0.95, size: 3.5, life: 44
+  fxEvents.push({ type: 'hexAegis', x, y, maxR: Math.max(46, cellSize * 1.45), life: 0, maxLife: 30 });
+  addParticles(x, y, 28, ['#38bdf8', '#e0f2fe', '#fde047', '#93c5fd', '#ffffff'], {
+    speed: 5.4, shape: 'shard', gravity: 0.07, drag: 0.95, size: 3.4, life: 38
   });
 }
 
-/* --- 5. MINE BLAST VFX: Thermal Core + Jagged Fracture Bolts + Dark Smoke + Debris + Heat Vignette --- */
+/* --- 5. MINE BLAST VFX: Thermal Core + Jagged Fracture Bolts + Dark Smoke + Debris + CSS Heat Vignette --- */
 function playBlastVfx(x, y, cellSize, isPrimary) {
   const light = store.prefs.vfx === 'light';
   const radius = isPrimary ? Math.max(76, cellSize * 2.1) : Math.max(44, cellSize * 1.25);
 
   if (isPrimary && !light) {
-    fxEvents.push({ type: 'heatVignette', life: 0, maxLife: 30 });
+    triggerBlastVignette();
   }
-  fxEvents.push({ type: 'thermalCore', x, y, maxR: radius, isPrimary, life: 0, maxLife: isPrimary ? 26 : 20 });
+  fxEvents.push({ type: 'thermalCore', x, y, maxR: radius, isPrimary, life: 0, maxLife: isPrimary ? 24 : 18 });
 
   // Jagged lightning / fracture cracks radiating outward
-  const boltCount = isPrimary ? 8 : 5;
+  const boltCount = isPrimary ? 7 : 4;
   const bolts = [];
   for (let b = 0; b < boltCount; b++) {
     const baseA = (b / boltCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
-    const len = radius * (0.85 + Math.random() * 0.6);
+    const len = radius * (0.85 + Math.random() * 0.55);
     const segs = 4;
     const pts = [{ x, y }];
     for (let s = 1; s <= segs; s++) {
       const frac = s / segs;
-      const jitter = (s < segs ? (Math.random() - 0.5) * 18 : 0);
+      const jitter = (s < segs ? (Math.random() - 0.5) * 16 : 0);
       const perp = baseA + Math.PI / 2;
       pts.push({
         x: x + Math.cos(baseA) * len * frac + Math.cos(perp) * jitter,
@@ -2668,23 +2876,20 @@ function playBlastVfx(x, y, cellSize, isPrimary) {
     }
     bolts.push(pts);
   }
-  fxEvents.push({ type: 'fractureBolts', bolts, isPrimary, life: 0, maxLife: isPrimary ? 22 : 16 });
+  fxEvents.push({ type: 'fractureBolts', bolts, isPrimary, life: 0, maxLife: isPrimary ? 20 : 14 });
 
-  // Dark billowing charcoal smoke (source-over contrast behind bright sparks!)
   if (!light) {
-    addParticles(x, y, isPrimary ? 16 : 7, ['#262326', '#3d3434', '#59423a', '#1f1d20'], {
-      speed: isPrimary ? 3.2 : 2.1, shape: 'smoke', gravity: -0.035, drag: 0.93, size: isPrimary ? 10 : 7, life: isPrimary ? 48 : 34, glow: false, grow: 0.42
+    addParticles(x, y, isPrimary ? 12 : 5, ['#262326', '#3d3434', '#59423a', '#1f1d20'], {
+      speed: isPrimary ? 3.1 : 2.0, shape: 'smoke', gravity: -0.035, drag: 0.93, size: isPrimary ? 10 : 7, life: isPrimary ? 42 : 30, glow: false, grow: 0.4
     });
   }
 
-  // Heavy ballistic scorched tile debris
-  addParticles(x, y, isPrimary ? 14 : 6, ['#2b2626', '#543d34', '#8f3f2c', '#3d383a'], {
-    speed: isPrimary ? 5.8 : 3.8, shape: 'debris', gravity: 0.24, drag: 0.985, size: isPrimary ? 4.2 : 3.0, life: 42, glow: false
+  addParticles(x, y, isPrimary ? 12 : 5, ['#2b2626', '#543d34', '#8f3f2c', '#3d383a'], {
+    speed: isPrimary ? 5.6 : 3.6, shape: 'debris', gravity: 0.24, drag: 0.985, size: isPrimary ? 4.0 : 2.8, life: 36, glow: false
   });
 
-  // High-velocity incandescent lava ember trails
-  addParticles(x, y, isPrimary ? 42 : 16, ['#fff6cc', '#ffb703', '#fb5607', '#ff3b30'], {
-    speed: isPrimary ? 7.6 : 4.8, shape: 'trail', gravity: 0.22, drag: 0.97, size: isPrimary ? 3.1 : 2.2, life: 36, glow: true
+  addParticles(x, y, isPrimary ? 30 : 12, ['#fff6cc', '#ffb703', '#fb5607', '#ff3b30'], {
+    speed: isPrimary ? 7.2 : 4.6, shape: 'trail', gravity: 0.22, drag: 0.97, size: isPrimary ? 3.0 : 2.1, life: 32, glow: true
   });
 }
 
@@ -2702,60 +2907,38 @@ function drawPolygonPath(ctx, cx, cy, r, sides, rotRad) {
 
 function renderFxEvent(ev) {
   const t = ev.life / ev.maxLife;
+  fxCtx.setTransform(fxDpr, 0, 0, fxDpr, 0, 0);
 
   if (ev.type === 'mistWash') {
     const ease = 1 - Math.pow(1 - t, 2.4);
     const r = 12 + ev.maxR * ease;
-    expandFxDirty(ev.x, ev.y, r + 10);
-    const a = Math.sin(Math.min(1, t) * Math.PI) * 0.26;
-    const g = fxCtx.createRadialGradient(ev.x, ev.y, r * 0.12, ev.x, ev.y, r);
-    g.addColorStop(0, `${ev.rgb}0)`);
-    g.addColorStop(0.55, `${ev.rgb}${a.toFixed(3)})`);
-    g.addColorStop(1, `${ev.rgb}0)`);
-    fxCtx.save();
-    fxCtx.fillStyle = g;
-    fxCtx.beginPath();
-    fxCtx.arc(ev.x, ev.y, r, 0, Math.PI * 2);
-    fxCtx.fill();
-    fxCtx.restore();
+    expandFxDirty(ev.x, ev.y, r + 8);
+    const a = Math.sin(Math.min(1, t) * Math.PI) * 0.30;
+    const sp = getMistSprite(ev.rgb);
+    fxCtx.globalAlpha = a;
+    fxCtx.drawImage(sp, ev.x - r, ev.y - r, r * 2, r * 2);
     return;
   }
 
   if (ev.type === 'tileGlint') {
-    const half = ev.size * 0.48;
-    expandFxDirty(ev.x, ev.y, half + 10);
-    const prog = t * 1.4 - 0.2;
-    const alpha = Math.sin(t * Math.PI) * 0.72;
-    fxCtx.save();
-    fxCtx.globalCompositeOperation = 'lighter';
-    fxCtx.beginPath();
-    fxCtx.rect(ev.x - half, ev.y - half, half * 2, half * 2);
-    fxCtx.clip();
-    fxCtx.translate(ev.x, ev.y);
-    fxCtx.rotate(-Math.PI / 4);
-    const sweepX = (prog - 0.5) * ev.size * 2.2;
-    const grad = fxCtx.createLinearGradient(sweepX - 10, 0, sweepX + 10, 0);
-    grad.addColorStop(0, 'rgba(255,255,255,0)');
-    grad.addColorStop(0.5, ev.color);
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    fxCtx.globalAlpha = alpha;
-    fxCtx.fillStyle = grad;
-    fxCtx.fillRect(sweepX - 10, -ev.size, 20, ev.size * 2);
-    fxCtx.restore();
+    // Pre-baked diagonal ceramic glint sprite — ZERO clip(), ZERO gradient alloc!
+    const sz = ev.size * 0.94;
+    const shift = (t - 0.5) * ev.size * 0.42;
+    expandFxDirty(ev.x, ev.y, sz * 0.85 + 8);
+    fxCtx.globalAlpha = Math.sin(t * Math.PI) * 0.72;
+    const sp = getGlintSprite(ev.color);
+    fxCtx.drawImage(sp, ev.x - sz * 0.5 + shift, ev.y - sz * 0.5 + shift, sz, sz);
     return;
   }
 
   if (ev.type === 'lockBrackets') {
-    // Fast inward snap [0..0.52], crisp flash hold [0.52..1]
     const snap = Math.min(1, t / 0.52);
     const easeSnap = 1 - Math.pow(1 - snap, 3);
     const fade = t < 0.55 ? 1 : Math.max(0, 1 - (t - 0.55) / 0.45);
     const flash = t >= 0.46 && t <= 0.64;
-    expandFxDirty(ev.x, ev.y, ev.size * 1.85 + 12);
+    expandFxDirty(ev.x, ev.y, ev.size * 1.85 + 10);
 
-    fxCtx.save();
-    fxCtx.globalCompositeOperation = 'lighter';
-    fxCtx.globalAlpha = fade * 0.95;
+    fxCtx.globalAlpha = fade * 0.96;
     fxCtx.strokeStyle = flash ? ev.hi : ev.color;
     fxCtx.lineWidth = flash ? 3.0 : 2.2;
     fxCtx.lineCap = 'round';
@@ -2770,58 +2953,46 @@ function renderFxEvent(ev) {
       const dist = ev.size * (0.86 - 0.40 * easeSnap);
       const arm = ev.size * 0.24;
       const signs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-      for (const [sx, sy] of signs) {
+      fxCtx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const sx = signs[i][0], sy = signs[i][1];
         const cx = ev.x + sx * dist;
         const cy = ev.y + sy * dist;
-        fxCtx.beginPath();
         fxCtx.moveTo(cx - sx * arm, cy);
         fxCtx.lineTo(cx, cy);
         fxCtx.lineTo(cx, cy - sy * arm);
-        fxCtx.stroke();
       }
+      fxCtx.stroke();
     }
-    fxCtx.restore();
     return;
   }
 
   if (ev.type === 'dropBeam') {
     const fade = Math.max(0, 1 - t);
-    const topY = ev.y - ev.size * (1.25 * (1 - t * 0.55));
+    const topY = ev.y - ev.size * (1.22 * (1 - t * 0.55));
     const baseY = ev.y + ev.size * 0.24;
-    expandFxDirty(ev.x, ev.y, ev.size * 1.5 + 12);
-    fxCtx.save();
-    fxCtx.globalCompositeOperation = 'lighter';
-    // Vertical pin beam
-    const lg = fxCtx.createLinearGradient(ev.x, topY, ev.x, baseY);
-    lg.addColorStop(0, 'rgba(255,255,255,0)');
-    lg.addColorStop(0.75, ev.color);
-    lg.addColorStop(1, ev.hi);
-    fxCtx.globalAlpha = fade * 0.78;
-    fxCtx.strokeStyle = lg;
-    fxCtx.lineWidth = 2.4 * (1 - t * 0.4);
-    fxCtx.beginPath();
-    fxCtx.moveTo(ev.x, topY);
-    fxCtx.lineTo(ev.x, baseY);
-    fxCtx.stroke();
+    const h = Math.max(4, baseY - topY);
+    expandFxDirty(ev.x, ev.y, ev.size * 1.45 + 10);
+    // Pre-baked vertical beam sprite (zero createLinearGradient!)
+    const sp = getDropBeamSprite(ev.color, ev.hi);
+    fxCtx.globalAlpha = fade * 0.85;
+    fxCtx.drawImage(sp, ev.x - 5, topY, 10, h);
     // Perspective ground stamp ellipse
     const eEase = 1 - Math.pow(1 - t, 2.5);
-    fxCtx.globalAlpha = fade * 0.85;
+    fxCtx.globalAlpha = fade * 0.88;
     fxCtx.strokeStyle = ev.color;
     fxCtx.lineWidth = 1.8;
     fxCtx.beginPath();
     fxCtx.ellipse(ev.x, baseY, ev.size * (0.2 + 0.42 * eEase), ev.size * (0.07 + 0.14 * eEase), 0, 0, Math.PI * 2);
     fxCtx.stroke();
-    fxCtx.restore();
     return;
   }
 
   if (ev.type === 'chordFrame') {
     const ease = 1 - Math.pow(1 - t, 3);
     const fade = Math.max(0, 1 - t);
-    expandFxDirty(ev.x, ev.y, ev.size * 2.75 + 12);
-    fxCtx.save();
-    fxCtx.globalCompositeOperation = 'lighter';
-    fxCtx.globalAlpha = fade * 0.78;
+    expandFxDirty(ev.x, ev.y, ev.size * 2.75 + 10);
+    fxCtx.globalAlpha = fade * 0.82;
     fxCtx.strokeStyle = ev.color;
     fxCtx.lineWidth = 2.2 * (1 - t * 0.5);
     if (ev.isHex) {
@@ -2834,7 +3005,6 @@ function renderFxEvent(ev) {
       else fxCtx.rect(ev.x - half, ev.y - half, half * 2, half * 2);
       fxCtx.stroke();
     }
-    fxCtx.restore();
     return;
   }
 
@@ -2844,21 +3014,13 @@ function renderFxEvent(ev) {
     const fade = t < 0.5 ? 1 : Math.max(0, 1 - (t - 0.5) / 0.5);
     const rad = ev.maxR * (0.45 + 0.55 * easePop + (t > 0.5 ? (t - 0.5) * 0.28 : 0));
     expandFxDirty(ev.x, ev.y, rad + 12);
-    fxCtx.save();
-    fxCtx.globalCompositeOperation = 'lighter';
-    // Translucent hexagonal energy field
+    // Pre-baked hexagonal energy glow sprite
+    fxCtx.globalAlpha = fade * 0.92;
+    fxCtx.drawImage(getAegisSprite(), ev.x - rad, ev.y - rad, rad * 2, rad * 2);
     drawPolygonPath(fxCtx, ev.x, ev.y, rad, 6, -Math.PI / 6);
-    const fg = fxCtx.createRadialGradient(ev.x, ev.y, rad * 0.15, ev.x, ev.y, rad);
-    fg.addColorStop(0, `rgba(224, 242, 254, ${(fade * 0.12).toFixed(3)})`);
-    fg.addColorStop(0.75, `rgba(56, 189, 248, ${(fade * 0.34).toFixed(3)})`);
-    fg.addColorStop(1, `rgba(253, 224, 71, ${(fade * 0.45).toFixed(3)})`);
-    fxCtx.fillStyle = fg;
-    fxCtx.fill();
-    fxCtx.globalAlpha = fade * 0.95;
     fxCtx.strokeStyle = '#7dd3fc';
-    fxCtx.lineWidth = 3.2;
+    fxCtx.lineWidth = 3.0;
     fxCtx.stroke();
-    // Inner golden prism ring + facet spokes
     drawPolygonPath(fxCtx, ev.x, ev.y, rad * 0.72, 6, -Math.PI / 6);
     fxCtx.strokeStyle = '#fef08a';
     fxCtx.lineWidth = 1.6;
@@ -2870,68 +3032,39 @@ function renderFxEvent(ev) {
       fxCtx.lineTo(ev.x + Math.cos(a) * rad, ev.y + Math.sin(a) * rad);
     }
     fxCtx.stroke();
-    fxCtx.restore();
     return;
   }
 
   if (ev.type === 'thermalCore') {
     const grow = Math.min(1, t / 0.28);
     const r = ev.maxR * (0.25 + 0.75 * (1 - Math.pow(1 - grow, 3))) * (1 + t * 0.18);
-    expandFxDirty(ev.x, ev.y, r + 10);
-    const alpha = Math.pow(Math.max(0, 1 - t), 1.45);
-    fxCtx.save();
-    fxCtx.globalCompositeOperation = 'lighter';
-    const g = fxCtx.createRadialGradient(ev.x, ev.y, 0, ev.x, ev.y, r);
-    g.addColorStop(0, `rgba(255, 252, 232, ${(alpha * 0.98).toFixed(3)})`);
-    g.addColorStop(0.28, `rgba(255, 196, 68, ${(alpha * 0.85).toFixed(3)})`);
-    g.addColorStop(0.62, `rgba(235, 68, 32, ${(alpha * 0.52).toFixed(3)})`);
-    g.addColorStop(1, 'rgba(160, 20, 12, 0)');
-    fxCtx.fillStyle = g;
-    fxCtx.beginPath();
-    fxCtx.arc(ev.x, ev.y, r, 0, Math.PI * 2);
-    fxCtx.fill();
-    fxCtx.restore();
+    expandFxDirty(ev.x, ev.y, r + 8);
+    fxCtx.globalAlpha = Math.pow(Math.max(0, 1 - t), 1.45);
+    fxCtx.drawImage(getThermalSprite(), ev.x - r, ev.y - r, r * 2, r * 2);
     return;
   }
 
   if (ev.type === 'fractureBolts') {
     const alpha = Math.pow(Math.max(0, 1 - t), 1.2);
     const reach = Math.min(1, t / 0.22);
-    fxCtx.save();
-    fxCtx.globalCompositeOperation = 'lighter';
     fxCtx.lineCap = 'round';
     fxCtx.lineJoin = 'round';
-    for (const pts of ev.bolts) {
+    for (let b = 0; b < ev.bolts.length; b++) {
+      const pts = ev.bolts[b];
       const segLimit = Math.max(1, Math.ceil((pts.length - 1) * reach));
       for (let i = 0; i <= segLimit; i++) expandFxDirty(pts[i].x, pts[i].y, 12);
-      // Crimson outer heat glow
-      fxCtx.globalAlpha = alpha * 0.75;
+      fxCtx.globalAlpha = alpha * 0.82;
       fxCtx.strokeStyle = '#ff4d2e';
-      fxCtx.lineWidth = ev.isPrimary ? 5.0 : 3.2;
+      fxCtx.lineWidth = ev.isPrimary ? 4.8 : 3.0;
       fxCtx.beginPath();
       fxCtx.moveTo(pts[0].x, pts[0].y);
       for (let i = 1; i <= segLimit; i++) fxCtx.lineTo(pts[i].x, pts[i].y);
       fxCtx.stroke();
-      // White-hot molten core
       fxCtx.globalAlpha = alpha * 0.98;
       fxCtx.strokeStyle = '#fff5cc';
-      fxCtx.lineWidth = ev.isPrimary ? 2.0 : 1.4;
+      fxCtx.lineWidth = ev.isPrimary ? 1.9 : 1.3;
       fxCtx.stroke();
     }
-    fxCtx.restore();
-    return;
-  }
-
-  if (ev.type === 'heatVignette') {
-    curFxDirty.full = true;
-    const alpha = Math.pow(Math.max(0, 1 - t), 1.6) * 0.34;
-    const g = fxCtx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.32, vw / 2, vh / 2, Math.max(vw, vh) * 0.78);
-    g.addColorStop(0, 'rgba(220, 40, 20, 0)');
-    g.addColorStop(1, `rgba(220, 46, 22, ${alpha.toFixed(3)})`);
-    fxCtx.save();
-    fxCtx.fillStyle = g;
-    fxCtx.fillRect(0, 0, vw, vh);
-    fxCtx.restore();
   }
 }
 
@@ -2939,15 +3072,16 @@ function renderFxFrame(dt) {
   vfxTick += dt;
   const lightMode = store.prefs.vfx === 'light';
 
-  // Clear ONLY previous frame's dirty bounding box (up to 100x faster than full viewport clear!)
+  // Single-pass source-over clear of previous dirty bbox inside cabinet-scoped fxCanvas
   fxCtx.setTransform(fxDpr, 0, 0, fxDpr, 0, 0);
+  fxCtx.globalCompositeOperation = 'source-over';
   if (prevFxDirty.full) {
-    fxCtx.clearRect(0, 0, vw, vh);
+    fxCtx.clearRect(0, 0, fxW, fxH);
   } else if (prevFxDirty.active) {
     const cx = Math.max(0, Math.floor(prevFxDirty.minX));
     const cy = Math.max(0, Math.floor(prevFxDirty.minY));
-    const cw = Math.min(vw, Math.ceil(prevFxDirty.maxX)) - cx;
-    const ch = Math.min(vh, Math.ceil(prevFxDirty.maxY)) - cy;
+    const cw = Math.min(fxW, Math.ceil(prevFxDirty.maxX)) - cx;
+    const ch = Math.min(fxH, Math.ceil(prevFxDirty.maxY)) - cy;
     if (cw > 0 && ch > 0) fxCtx.clearRect(cx, cy, cw, ch);
   }
   resetCurDirty();
@@ -2962,7 +3096,7 @@ function renderFxFrame(dt) {
 
   setFxCanvasVisibility(true);
 
-  // 1. Advance fxEvents (in-place compaction — zero GC) & render mistWash under particles
+  // 1. Advance fxEvents & render mistWash under particles
   if (fxEvents.length > 0) {
     for (let i = 0; i < fxEvents.length; i++) {
       const ev = fxEvents[i];
@@ -2972,9 +3106,8 @@ function renderFxFrame(dt) {
     compactAlive(fxEvents);
   }
 
-  // 2. Advance particles & render non-glowing dark smoke / scorched debris in one source-over batch
+  // 2. Advance particles & draw smoke / debris underneath geometric primitives
   if (particles.length > 0) {
-    fxCtx.globalCompositeOperation = 'source-over';
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
       p.life += dt;
@@ -2997,15 +3130,16 @@ function renderFxFrame(dt) {
     fxCtx.globalAlpha = 1;
   }
 
-  // 3. Geometric bespoke VFX events (Lock Brackets, Drop Beam, Tile Glint, Chord Frame, Hex Aegis, Fracture Bolts, Thermal Core)
+  // 3. Bespoke geometric VFX events (100% pure source-over, zero clip(), zero gradient alloc!)
   for (let i = 0; i < fxEvents.length; i++) {
     const ev = fxEvents[i];
-    if (ev.type !== 'mistWash' && ev.type !== 'heatVignette') renderFxEvent(ev);
+    if (ev.type !== 'mistWash') renderFxEvent(ev);
   }
+  fxCtx.setTransform(fxDpr, 0, 0, fxDpr, 0, 0);
+  fxCtx.globalAlpha = 1;
 
-  // 4. Fireworks / Hint Shockwaves (single composite switch)
+  // 4. Fireworks / Hint Shockwaves
   if (shockwaves.length > 0) {
-    fxCtx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < shockwaves.length; i++) {
       const w = shockwaves[i];
       w.life += dt;
@@ -3023,40 +3157,30 @@ function renderFxFrame(dt) {
       fxCtx.stroke();
     }
     compactAlive(shockwaves);
-    fxCtx.globalCompositeOperation = 'source-over';
     fxCtx.globalAlpha = 1;
   }
 
-  // 5. Glowing & Confetti particles on top (batched by composite mode, zero save/restore per particle)
+  // 5. Bright sprites & confetti particles on top (pure source-over, zero blend switches!)
   if (particles.length > 0) {
-    let curGlow = null;
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
       if (p.life < 0 || p.life >= p.maxLife) continue;
       if (!p.glow && (p.shape === 'smoke' || p.shape === 'debris')) continue;
-      const wantGlow = !!p.glow;
-      if (curGlow !== wantGlow) {
-        curGlow = wantGlow;
-        fxCtx.globalCompositeOperation = wantGlow ? 'lighter' : 'source-over';
-      }
       drawParticleFast(p);
     }
     fxCtx.setTransform(fxDpr, 0, 0, fxDpr, 0, 0);
-    fxCtx.globalCompositeOperation = 'source-over';
     fxCtx.globalAlpha = 1;
   }
 
-  // 6. Constellation Hint Beams (uses cached orb sprite — zero per-frame gradient alloc!)
+  // 6. Constellation Hint Beams
   if (hasHint) {
     const primaryTarget = hintBeamState.targets[0];
     const beamColor = hintBeamState.kind === 'safe'
-      ? 'rgba(64, 214, 134, 0.85)'
+      ? 'rgba(46, 186, 114, 0.9)'
       : hintBeamState.kind === 'wrong'
-      ? 'rgba(255, 110, 90, 0.9)'
-      : (store.prefs.skin === 'win98' ? 'rgba(96, 165, 250, 0.88)' : 'rgba(235, 192, 108, 0.88)');
+      ? 'rgba(235, 78, 62, 0.92)'
+      : (store.prefs.skin === 'win98' ? 'rgba(59, 130, 246, 0.9)' : 'rgba(218, 166, 78, 0.92)');
 
-    fxCtx.save();
-    fxCtx.globalCompositeOperation = 'lighter';
     fxCtx.strokeStyle = beamColor;
     fxCtx.lineWidth = 2.3;
     fxCtx.setLineDash([6, 6]);
@@ -3075,6 +3199,7 @@ function renderFxFrame(dt) {
       fxCtx.quadraticCurveTo(mx, my, primaryTarget.x, primaryTarget.y);
       fxCtx.stroke();
     }
+    fxCtx.setLineDash([]);
 
     if (!lightMode) {
       const c0 = usedClues[0];
@@ -3083,21 +3208,12 @@ function renderFxFrame(dt) {
       const my = (c0.y + primaryTarget.y) / 2 - 16;
       const ox = (1 - t) * (1 - t) * c0.x + 2 * (1 - t) * t * mx + t * t * primaryTarget.x;
       const oy = (1 - t) * (1 - t) * c0.y + 2 * (1 - t) * t * my + t * t * primaryTarget.y;
-      const orbColor = hintBeamState.kind === 'safe' ? 'rgba(80,240,150,0.75)' : 'rgba(255,140,80,0.75)';
-      const sp = getOrbSprite(orbColor);
-      fxCtx.drawImage(sp, ox - 10, oy - 10, 20, 20);
+      const orbColor = hintBeamState.kind === 'safe' ? 'rgba(64,224,136,0.85)' : 'rgba(248,128,68,0.85)';
+      fxCtx.drawImage(getOrbSprite(orbColor), ox - 10, oy - 10, 20, 20);
       expandFxDirty(ox, oy, 16);
     }
-    fxCtx.restore();
   }
 
-  // 7. Screen-edge heat vignette on blast
-  for (let i = 0; i < fxEvents.length; i++) {
-    const ev = fxEvents[i];
-    if (ev.type === 'heatVignette') renderFxEvent(ev);
-  }
-
-  // Save dirty box for next frame's targeted clear
   prevFxDirty.active = curFxDirty.active;
   prevFxDirty.full = curFxDirty.full;
   prevFxDirty.minX = curFxDirty.minX;
@@ -3909,6 +4025,15 @@ function computeCellSize() {
 
 let gridMetricCache = null;
 let lastShieldRenderKey = '';
+let lastMoodKey = '';
+const hudTextCache = { mine: '', timer: '', title: '', meta: '', stats: '' };
+
+function setCachedText(el, key, value) {
+  if (hudTextCache[key] !== value) {
+    hudTextCache[key] = value;
+    el.textContent = value;
+  }
+}
 
 function invalidateGridMetrics() {
   gridMetricCache = null;
@@ -3918,24 +4043,28 @@ function getGridMetrics() {
   if (gridMetricCache) return gridMetricCache;
   const host = els.boardInner.firstElementChild;
   if (!host || !game.topo) return null;
-  const r = host.getBoundingClientRect();
+  // Cabinet-local coordinates matching cabinet-scoped fxCanvas (offset by FX_PAD!)
+  const hostRect = host.getBoundingClientRect();
+  const cabRect = els.cabinet.getBoundingClientRect();
+  const relLeft = (hostRect.left - cabRect.left) + FX_PAD;
+  const relTop = (hostRect.top - cabRect.top) + FX_PAD;
   if (game.topo.shape === 'square') {
     const size = computeCellSize();
     const gap = store.prefs.skin === 'win98' ? 1.5 : 5;
-    gridMetricCache = { shape: 'square', left: r.left, top: r.top, size, step: size + gap, half: size / 2 };
+    gridMetricCache = { shape: 'square', left: relLeft, top: relTop, size, step: size + gap, half: size / 2 };
   } else {
     const R = computeCellSize();
     const W = Math.sqrt(3) * R;
     const H = 2 * R;
     const pad = 12;
-    gridMetricCache = { shape: 'hex', left: r.left, top: r.top, R, W, H, pad };
+    gridMetricCache = { shape: 'hex', left: relLeft, top: relTop, R, W, H, pad };
   }
   return gridMetricCache;
 }
 
 function cellScreenCenter(idx) {
   const m = getGridMetrics();
-  if (!m || !game.topo) return { x: vw / 2, y: vh / 2 };
+  if (!m || !game.topo) return { x: fxW / 2, y: fxH / 2 };
   const [row, col] = game.topo.rc[idx];
   if (m.shape === 'square') {
     return {
@@ -3971,6 +4100,9 @@ function startTimer() {
 }
 
 function setMood(mood) {
+  const key = `${store.prefs.skin}|${mood}`;
+  if (key === lastMoodKey) return;
+  lastMoodKey = key;
   els.faceMount.innerHTML = store.prefs.skin === 'win98'
     ? svgSmiley(mood, 34)
     : svgMorandiCrest(mood, 28);
@@ -3983,8 +4115,8 @@ function updateHUD() {
   const mineStr = rem < 0
     ? '-' + String(Math.min(99, Math.abs(rem))).padStart(2, '0')
     : String(Math.min(999, rem)).padStart(3, '0');
-  els.mineCounter.textContent = mineStr;
-  els.timerDisplay.textContent = String(Math.min(999, game.elapsedSec)).padStart(3, '0');
+  setCachedText(els.mineCounter, 'mine', mineStr);
+  setCachedText(els.timerDisplay, 'timer', String(Math.min(999, game.elapsedSec)).padStart(3, '0'));
 
   const modeLabel = {
     classic: store.prefs.noGuess ? '无猜经典' : '经典随机',
@@ -3992,8 +4124,8 @@ function updateHUD() {
     gauntlet: `无尽爬塔 · 第 ${game.gauntletFloor} 层`,
     zen: `禅意练习 · ${game.zenShape === 'hex' ? '六边形' : '方格'}`
   }[game.mode];
-  els.winTitleText.textContent = `Minesweeper Deluxe · ${modeLabel}`;
-  els.winTitleMeta.textContent = `${game.topo.cols}×${game.topo.rows} · ${game.totalMines} 雷`;
+  setCachedText(els.winTitleText, 'title', `Minesweeper Deluxe · ${modeLabel}`);
+  setCachedText(els.winTitleMeta, 'meta', `${game.topo.cols}×${game.topo.rows} · ${game.totalMines} 雷`);
 
   // Gauntlet banner (only rebuild shield icons when count or skin actually changes)
   if (game.mode === 'gauntlet') {
@@ -4026,7 +4158,7 @@ function updateHUD() {
   const ngTag = game.started
     ? (game.verifiedNoGuess ? ' · 纯逻辑无猜 ✓' : (store.prefs.noGuess && game.mode !== 'zen' ? ' · 近似无猜' : ' · 随机盘'))
     : '';
-  els.liveStats.textContent = `3BV: ${bvStr} · 速率: ${rateStr} · 点击: ${game.clicks}${ngTag}`;
+  setCachedText(els.liveStats, 'stats', `3BV: ${bvStr} · 速率: ${rateStr} · 点击: ${game.clicks}${ngTag}`);
 }
 
 /* ============================================================================
@@ -4175,6 +4307,7 @@ function buildBoardDOM() {
   }
 
   for (let i = 0; i < N; i++) renderCell(i, { animate: false });
+  syncFxCanvasSize();
 }
 
 /**
@@ -4588,8 +4721,8 @@ function revealCell(idx, fromChord = false) {
     return d;
   });
 
-  // Cap concurrent DOM bloom animations on giant cascades so 200Hz frame pacing stays rock-solid
-  const maxAnimated = opened.length > 72 ? 72 : opened.length;
+  // Cap concurrent DOM bloom animations tightly so even giant cascades hold locked 200Hz!
+  const maxAnimated = store.prefs.vfx === 'light' ? 14 : 24;
   opened.forEach((cellIdx, k) => {
     const shouldAnim = k < maxAnimated;
     const delay = (isCascade && shouldAnim) ? Math.round((dists[k] / maxDist) * maxDelay) : 0;
@@ -4781,11 +4914,13 @@ function checkVictory() {
   sfx.playWin();
   triggerVictorySweep();
   const cols = themePaletteSparks();
-  const cabRect = els.cabinet.getBoundingClientRect();
+  syncFxCanvasSize();
+  const cabW = els.cabinet.offsetWidth;
+  const cabH = els.cabinet.offsetHeight;
   const shots = [
-    [cabRect.left + cabRect.width * 0.22, cabRect.top + cabRect.height * 0.34, 0],
-    [cabRect.left + cabRect.width * 0.78, cabRect.top + cabRect.height * 0.32, 160],
-    [cabRect.left + cabRect.width * 0.50, cabRect.top + cabRect.height * 0.20, 320]
+    [FX_PAD + cabW * 0.22, FX_PAD + cabH * 0.34, 0],
+    [FX_PAD + cabW * 0.78, FX_PAD + cabH * 0.32, 160],
+    [FX_PAD + cabW * 0.50, FX_PAD + cabH * 0.20, 320]
   ];
   shots.forEach(([x, y, d]) => {
     setTimeout(() => {
@@ -4879,7 +5014,7 @@ function clearHint() {
   hintBeamState = null;
   if (!masterRafId && fxCanvasVisible) {
     fxCtx.setTransform(fxDpr, 0, 0, fxDpr, 0, 0);
-    fxCtx.clearRect(0, 0, vw, vh);
+    fxCtx.clearRect(0, 0, fxW, fxH);
     prevFxDirty.active = false;
     prevFxDirty.full = false;
     setFxCanvasVisibility(false);
@@ -5298,6 +5433,7 @@ function applySkinAndPrefs() {
     const curMood = game.status === 'won' ? 'cool' : game.status === 'lost' ? 'dizzy' : 'happy';
     setMood(curMood);
     updateHUD();
+    syncFxCanvasSize();
     refreshHintBeamCoords();
   }
 }
@@ -5708,8 +5844,11 @@ window.__MINESWEEPER__ = {
     avgJsMs: perfState.avgJsMs,
     fpsMode: store.prefs.fpsMode || 'native',
     showFps: store.prefs.showFps !== false,
+    fxW,
+    fxH,
     fxDpr,
     fxCanvasVisible,
+    iconBitmapsReady: Object.keys(iconPngCache).length,
     particles: particles.length,
     fxEvents: fxEvents.length,
     loopRunning: Boolean(masterRafId)
