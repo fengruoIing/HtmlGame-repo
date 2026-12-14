@@ -1256,6 +1256,45 @@ a { color: inherit; text-decoration: none; }
   .modal { padding: 24px 14px 16px; }
 }
 
+#report, #cardFallback { font-size: 13px; line-height: 1.65; margin-bottom: 14px; }
+#cardFallback { text-align: center; user-select: text; }
+#cardFallback img { max-width: 100%; display: block; margin: 10px auto; user-select: auto; }
+#cardFallback textarea { width: 100%; min-height: 140px; }
+.report-title { margin-bottom: 10px; line-height: 1.65; text-align: center; color: #ffe285; font-size: 15px; font-weight: 800; }
+.report-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center;
+  padding: 5px 8px; background: #0c151a; border-bottom: 1px solid #f2c47926; overflow-wrap: anywhere; }
+.report-line small { display: block; font-size: 12px; color: var(--ink-muted); }
+.report-line span:last-child { min-width: 49px; text-align: right; font-weight: 800; color: #ffdf85; }
+.report-line i { display: block; height: 3px; border-radius: 2px; margin-top: 4px; }
+.report-note { color: var(--ink-muted); font-size: 12px; margin: 8px 0; }
+#sumBuildTag { text-align: center; }
+.sum-v { overflow-wrap: anywhere; }
+.tarot-evo {
+  margin-top: 6px; padding-top: 5px; border-top: 1px solid #e5c07952;
+  font-size: 12px; color: #ffe7bc;
+}
+.tarot-syn-call .ready, .tarot-evo.ready { color: #a4ffd7; font-weight: 900; }
+.deal {
+  display: flex; align-items: center; gap: 16px; margin: 14px 0 20px; padding: 16px;
+  background: #0f171b; border: 1px solid #ad8341; border-radius: 12px;
+  font-size: 14px; line-height: 1.65; color: var(--ink-cream);
+}
+.deal img { width: 30%; aspect-ratio: .82; border-radius: 50% 50% 8px 8px / 20% 20% 8px 8px; object-fit: cover; }
+.deal strong { color: #ffab8f; }
+.deal b { color: #ffe285; }
+@media (max-width: 420px) {
+  .deal { flex-direction: column; gap: 10px; }
+  .deal img { width: 100%; aspect-ratio: 2.35; }
+  .modal-ribbon { padding: 7px 22px; }
+  .modal-ribbon h2 { font-size: clamp(15px, 4.6vw, 18px); letter-spacing: .04em; }
+  #ovDraft .modal-sub { font-size: 13px; }
+}
+@media (min-width: 681px) and (max-height: 820px) {
+  #ovDraft .modal { padding-top: 21px; }
+  #ovDraft .tarot-art-window { aspect-ratio: 1.65; }
+  #ovDraft .tarot-card { padding-bottom: 8px; }
+  #ovDraft .draft-grid { margin-bottom: 14px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
@@ -1396,6 +1435,22 @@ a { color: inherit; text-decoration: none; }
 </div>
 
 <!-- 3. PAUSE MODAL -->
+<div class="overlay" id="ovEvent" role="dialog" aria-modal="true" aria-labelledby="eventHeading">
+  <div class="modal compact">
+    <div class="modal-filigree"></div>
+    <div class="modal-banner">
+      <div class="modal-ribbon"><h2 id="eventHeading"></h2></div>
+      <p id="eventSub" class="modal-sub"></p>
+    </div>
+    <div id="eventDeal" class="deal"></div>
+    <div class="modal-actions">
+      <button class="brass-btn" id="acceptDeal">签约 · E</button>
+      <button class="brass-btn secondary" id="skipDeal">跳过 · Esc</button>
+    </div>
+    <p class="modal-sub" style="text-align:center">跳过无代价，随后照常进入黄铜酒馆。</p>
+  </div>
+</div>
+
 <div class="overlay" id="ovPause" role="dialog" aria-modal="true" aria-labelledby="pauseHeading">
   <div class="modal compact">
     <div class="modal-filigree"></div>
@@ -1420,6 +1475,10 @@ a { color: inherit; text-decoration: none; }
       <p class="modal-sub" id="sumSub"></p>
     </div>
     <div class="summary-grid" id="sumGrid"></div>
+    <div id="reportTitle" class="report-title"></div>
+    <div class="modal-actions"><button class="brass-btn" id="exportCard">导出 PNG 战报</button></div>
+    <div id="cardFallback" aria-live="polite"></div>
+    <div id="report"></div>
     <div style="margin-bottom:16px">
       <div class="syn-divider" id="sumBuildTag" style="margin-bottom:10px">本局成型构筑</div>
       <div class="relic-rack" id="sumRelicList" style="max-height:190px;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));"></div>
@@ -2089,6 +2148,12 @@ const ui = {
   btnBuyHeart: document.getElementById('btnBuyHeart'),
   btnBuyWidth: document.getElementById('btnBuyWidth'),
   btnSkipDraft: document.getElementById('btnSkipDraft'),
+  ovEvent: document.getElementById('ovEvent'),
+  eventHeading: document.getElementById('eventHeading'),
+  eventDeal: document.getElementById('eventDeal'),
+  eventSub: document.getElementById('eventSub'),
+  acceptDeal: document.getElementById('acceptDeal'),
+  skipDeal: document.getElementById('skipDeal'),
   ovPause: document.getElementById('ovPause'),
   btnUnpause: document.getElementById('btnUnpause'),
   btnPauseSettings: document.getElementById('btnPauseSettings'),
@@ -2666,6 +2731,7 @@ const state = {
   bossesDefeated: 0,
   widthUpgrades: 0,
   rerollsThisWave: 0,
+  chainDepth: 0, journal: newJournal(), offer: null, boon: null, evolved: {},
   relics: {},
   synergies: {},
   paddle: {
@@ -2727,34 +2793,69 @@ function getOwnedSchools() {
   for (const id of Object.keys(state.relics)) if (RELIC_MAP[id]) s.add(RELIC_MAP[id].school);
   return s;
 }
+// Derived from stars. Two maxed relics of the same school share a single evolution.
+const EVOLUTIONS = {
+  pyro: { name: '日冕', text: '全队每撞砖或首领 5 次，引爆一圈穿盾烈焰。' },
+  volt: { name: '天罚', text: '接球雷击首领或最硬的砖，冷却 1.2 秒。' },
+  prism: { name: '幻日', text: '每次发球多射两颗子球，同屏最多 14 球。' },
+  kinetic: { name: '震层', text: '中心接球蓄力，下次撞击震伤横排或追击首领。' },
+};
+function evolutionText(r, tier) {
+  const e = EVOLUTIONS[r.school];
+  const status = state.evolved[r.school] ? '已进化 · 同系不叠加' : tier === r.maxTier ? '选取即进化' : '本系任一满星';
+  return `${status} · ${e.name}｜${e.text}`;
+}
+function syncEvolutions() {
+  state.evolved = {};
+  for (const r of RELICS) if (getRelicTier(r.id) === r.maxTier) state.evolved[r.school] = true;
+}
+function previewLinks(school, schools) {
+  return SYNERGIES.filter(s => s.req.includes(school)).map(s => {
+    const other = s.req.find(k => k !== school);
+    const active = s.req.every(k => schools.has(k));
+    const activates = !active && schools.has(other);
+    return { ...s, activates, status: active ? '已激活' : activates ? '选择即激活' : '还差' + SCHOOL_META[other].name };
+  });
+}
+
 function getPaddleWidth() {
   let w = 100 * getCabinet().paddleBonus * (1 + state.widthUpgrades * 0.12);
   if (state.paddle.slowTimer > 0) w *= 0.8;
-  return Math.min(185, Math.max(74, w));
+  return Math.min(185, Math.max(74, w)) * (state.boon === 'wager' ? 0.78 : 1);
 }
-function getBaseBallDamage() {
+function getBaseBallDamage(parts) {
   let dmg = getCabinet().baseDmg;
-  const tung = getRelicTier('heavy_tungsten');
-  if (tung) dmg += [0.5, 1.0, 1.7][tung - 1];
-  const magma = getRelicTier('magma_trail');
-  if (magma) dmg += [0.2, 0.4, 0.65][magma - 1];
-  if (getRelicTier('twin_launch') === 3) dmg *= 1.2;
+  const tung = [0, 0.5, 1.0, 1.7][getRelicTier('heavy_tungsten')];
+  const magma = [0, 0.2, 0.4, 0.65][getRelicTier('magma_trail')];
+  dmg += tung + magma;
+  if (parts && tung) parts.heavy_tungsten = tung;
+  if (parts && magma) parts.magma_trail = magma;
+  if (getRelicTier('twin_launch') === 3) {
+    if (parts) parts.twin_launch = (parts.twin_launch || 0) + dmg * 0.2;
+    dmg *= 1.2;
+  }
   return dmg;
 }
-function getGlobalDamageMultiplier() {
+function getGlobalDamageMultiplier(parts, base) {
   let m = 1.0;
   const sw = getRelicTier('swarm_mult');
   if (sw && state.balls.length > 1) {
     const extra = Math.min(5, state.balls.length - 1);
-    m += extra * [0.12, 0.18, 0.26][sw - 1];
+    const bonus = extra * [0.12, 0.18, 0.26][sw - 1];
+    if (parts) parts.swarm_mult = base * bonus;
+    m += bonus;
   }
   const sc = getRelicTier('superconductor');
   if (sc && state.combo >= 6) {
-    m += Math.min(6, Math.floor(state.combo / 6)) * [0.12, 0.18, 0.26][sc - 1];
+    const bonus = Math.min(6, Math.floor(state.combo / 6)) * [0.12, 0.18, 0.26][sc - 1];
+    if (parts) parts.superconductor = base * bonus;
+    m += bonus;
   }
   const gm = getRelicTier('gold_magnet');
   if (gm && state.gold >= 100) {
-    m += Math.min(6, Math.floor(state.gold / 100)) * [0.10, 0.16, 0.24][gm - 1];
+    const bonus = Math.min(6, Math.floor(state.gold / 100)) * [0.10, 0.16, 0.24][gm - 1];
+    if (parts) parts.gold_magnet = base * bonus;
+    m += bonus;
   }
   return m;
 }
@@ -2777,12 +2878,13 @@ function discoverItem(id) {
 }
 function checkSynergyUnlocks(announce = true) {
   const schools = getOwnedSchools();
+  let announced = 0;
   SYNERGIES.forEach(syn => {
     if (!state.synergies[syn.id] && schools.has(syn.req[0]) && schools.has(syn.req[1])) {
       state.synergies[syn.id] = true;
       discoverItem(syn.id);
       if (announce) {
-        addPopup(W / 2, H * 0.44, `✦ 激活羁绊：${syn.name}！`, '#ffe478', 22, 0);
+        addPopup(W / 2, H * 0.60 + announced++ * 32, `✦ 激活羁绊：${syn.name}！`, '#ffe478', 22, 0);
         sfx.waveClear();
       }
     }
@@ -2815,6 +2917,7 @@ function makeEndlessRows(waveNum) {
 
 function buildWave(waveNum) {
   state.bricks = []; state.balls = []; state.boss = null;
+  state.particles = []; state.shakeTimer = 0;
   state.bossProjectiles = []; state.pickups = []; state.homingNails = [];
   state.arcs = []; state.beams = []; state.shockwaves = []; state.smokePuffs = [];
   state.noHitTimer = 0; state.rerollsThisWave = 0;
@@ -2823,7 +2926,10 @@ function buildWave(waveNum) {
   state.paddle.slowTimer = 0; state.paddle.dashCd = 0;
 
   const em = getRelicTier('em_shield');
-  state.emShieldsLeft = em ? [1, 2, 3][em - 1] : 0;
+  state.emShieldsLeft = em + (state.boon === 'guard' ? 2 : 0);
+  state.coronaHits = 0; state.thunderCd = 0; state.hitstopTimer = 0;
+  state.paddle.dashTimer = state.paddle.slamTimer = state.paddle.slamWindow = 0;
+  syncEvolutions();
 
   let tpl, bossType = null;
   if (waveNum <= WAVE_TEMPLATES.length) {
@@ -2900,6 +3006,7 @@ function buildWave(waveNum) {
 
   spawnMainBalls(true);
   state.waveBannerText = `第 ${waveNum} 波 · ${tpl.name}`;
+  if (state.boon) state.waveBannerText += state.boon === 'guard' ? ' · 护盾 +2' : ' · 挡板 -22%';
   state.waveBannerTimer = 2.2;
   updateHud();
 }
@@ -2924,14 +3031,14 @@ function spawnMainBalls(docked) {
       x: state.paddle.x + (i - (count - 1) / 2) * 18,
       y: PADDLE_Y - state.paddle.h / 2 - r - 2,
       vx: Math.cos(ang) * baseSpeed, vy: Math.sin(ang) * baseSpeed, speed: baseSpeed,
-      r, mini: false, docked, dockOffset: (i - (count - 1) / 2) * 18,
+      source: i ? 'twin_launch' : 'ball', r, mini: false, docked, dockOffset: (i - (count - 1) / 2) * 18,
       critCharge: 0, critMult: 1, staticReady: false, spin: 0, bouncesLeft: 999,
       hitCounter: 0, pierceLeft: tung ? [1, 2, 3][tung - 1] : 0, splitCd: 0, voltCd: 0, trail: [],
     });
   }
 }
 
-function spawnMiniBall(x, y, baseAngle) {
+function spawnMiniBall(x, y, baseAngle, source = 'split_core') {
   if (state.balls.length >= MAX_BALLS) {
     state.balls.forEach(b => { b.critCharge = Math.max(b.critCharge, 1); b.critMult = Math.max(b.critMult, 1.5); });
     return;
@@ -2941,7 +3048,7 @@ function spawnMiniBall(x, y, baseAngle) {
   const bt = getRelicTier('prism_bounce');
   state.balls.push({
     x, y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, speed,
-    r: getBallRadius(true), mini: true, docked: false, dockOffset: 0,
+    source, r: getBallRadius(true), mini: true, docked: false, dockOffset: 0,
     critCharge: 0, critMult: 1, staticReady: false, spin: 0,
     bouncesLeft: bt ? [1, 2, 3][bt - 1] : 0, hitCounter: 0, pierceLeft: 0, splitCd: 0.4, voltCd: 0.14, trail: [],
   });
@@ -3024,15 +3131,55 @@ function spawnPickup(x, y, kind = 'coin') {
   });
 }
 
+function newJournal(partial = false) {
+  return { partial, seconds: 0, damage: {}, uses: {} };
+}
+function countUse(id) {
+  const uses = state.journal.uses;
+  uses[id] = (uses[id] || 0) + 1;
+}
+// Split a combined hit proportionally AFTER shields and overkill.
+function takeHp(target, amount, source) {
+  const before = target.hp;
+  target.hp = Math.max(0, before - amount);
+  const loss = before - target.hp;
+  if (loss > 0) {
+    const ledger = state.journal.damage;
+    if (typeof source === 'string') ledger[source] = (ledger[source] || 0) + loss;
+    else {
+      const total = Object.values(source).reduce((a, b) => a + b, 0);
+      for (const id in source) ledger[id] = (ledger[id] || 0) + loss * (source[id] / total);
+    }
+  }
+  return loss;
+}
+function impactParts(ball) {
+  const parts = { [ball.source]: getCabinet().baseDmg };
+  const base = getBaseBallDamage(parts);
+  const mult = getGlobalDamageMultiplier(parts, base);
+  let scale = ball.mini ? 0.45 : 1;
+  let total = base * mult * scale;
+  if (ball.critCharge > 0) {
+    if (ball.critSource) parts[ball.critSource] = base * mult * (ball.critMult - 1);
+    else scale *= ball.critMult;
+    total *= ball.critMult;
+    ball.critCharge--;
+    ball.critMult = 1; ball.critSource = null;
+  }
+  return { total, parts, scale };
+}
+
 function damageBrick(brick, amount, opts = {}) {
   if (!brick || brick.hp <= 0) return false;
   let dmg = brick.shielded && !opts.ignoreShield ? amount * 0.45 : amount;
-  brick.hp -= dmg;
+  takeHp(brick, dmg, opts.source || 'ball');
+  const broken = brick.hp <= 0;
   brick.hitFlash = 0.11;
   state.noHitTimer = 0;
 
   if (opts.applyBurn) {
     const gf = getRelicTier('giant_fireball');
+    brick.burnSource = opts.burnSource || opts.source || 'bomb';
     brick.burnTimer = Math.max(brick.burnTimer, 3.0);
     brick.burnDps = Math.max(brick.burnDps, gf ? [0.6, 1.0, 1.5][gf - 1] : 0.55);
   }
@@ -3051,11 +3198,11 @@ function damageBrick(brick, amount, opts = {}) {
     const bd = dmg * 1.8;
     state.bricks.forEach(nb => {
       if (nb.hp > 0 && Math.hypot(nb.x + nb.w / 2 - cx, nb.y + nb.h / 2 - cy) < 76) {
-        damageBrick(nb, bd, { fromPlasma: true, ignoreShield: true });
+        damageBrick(nb, bd, { source: 'syn_plasma', fromPlasma: true, ignoreShield: true });
       }
     });
     if (state.boss && state.boss.hp > 0 && Math.hypot(state.boss.x - cx, state.boss.y - cy) < 105) {
-      damageBoss(bd, true);
+      damageBoss(bd, true, false, 'syn_plasma');
     }
   }
 
@@ -3065,7 +3212,14 @@ function damageBrick(brick, amount, opts = {}) {
     addPopup(cx + (Math.random() - 0.5) * 14, cy - 6, `+${Math.round(dmg * 10)}!`, opts.isLightning ? '#96eeff' : '#fff0c2', 14);
   }
 
-  if (brick.hp <= 0) { onBrickDestroyed(brick); return true; }
+  // Nested plasma can destroy a surviving target before this hit returns.
+  if (broken) {
+    state.chainDepth++;
+    onBrickDestroyed(brick);
+    state.chainDepth--;
+  }
+  if (brick.hp <= 0) return true;
+  if (opts.silent) return false;
   emitParticles(cx, cy, 5, brick.color, 120, 3);
   return false;
 }
@@ -3095,24 +3249,24 @@ function onBrickDestroyed(brick) {
     spawnPickup(cx, cy, Math.random() < 0.14 ? 'emerald' : 'coin');
   }
 
-  if (brick.type === 'bomb') {
+  if (brick.type === 'bomb' && state.chainDepth < 8) {
     triggerExplosion(cx, cy, 86, getBaseBallDamage() * Math.min(2.4, getGlobalDamageMultiplier()) * 2.2, '连环爆破!');
   }
 
   const es = getRelicTier('ember_spread');
-  if (es && !brick._fromEmber) {
+  if (es && !brick._fromEmber && state.chainDepth < 8) {
     const sd = [0.5, 0.9, 1.4][es - 1] * Math.min(2.0, getGlobalDamageMultiplier());
     state.bricks.forEach(nb => {
       if (nb.hp > 0 && Math.abs(nb.row - brick.row) + Math.abs(nb.col - brick.col) === 1) {
         nb._fromEmber = true;
-        damageBrick(nb, sd, { applyBurn: true, silent: true });
+        damageBrick(nb, sd, { source: 'ember_spread', applyBurn: true, silent: true });
         nb._fromEmber = false;
       }
     });
   }
 }
 
-function triggerExplosion(x, y, radius, dmg, label = '') {
+function triggerExplosion(x, y, radius, dmg, label = '', source = 'bomb') {
   addShockwave(x, y, radius, '#ff8533');
   emitParticles(x, y, 26, '#ff8f32', 260, 4.8);
   emitParticles(x, y, 14, '#ffe591', 200, 3.4);
@@ -3122,11 +3276,11 @@ function triggerExplosion(x, y, radius, dmg, label = '') {
 
   state.bricks.forEach(nb => {
     if (nb.hp > 0 && Math.hypot(nb.x + nb.w / 2 - x, nb.y + nb.h / 2 - y) <= radius) {
-      damageBrick(nb, dmg, { applyBurn: true, ignoreShield: true });
+      damageBrick(nb, dmg, { source, applyBurn: true, ignoreShield: true });
     }
   });
   if (state.boss && state.boss.hp > 0 && Math.hypot(state.boss.x - x, state.boss.y - y) <= radius + state.boss.r) {
-    damageBoss(dmg * 1.15, true);
+    damageBoss(dmg * 1.15, true, false, source);
   }
 }
 
@@ -3146,12 +3300,12 @@ function triggerChainLightning(originX, originY, excludeBrick, baseDmg) {
   cands.forEach(({ b }) => {
     const tx = b.x + b.w / 2, ty = b.y + b.h / 2;
     addLightningArc(px, py, tx, ty, '#ffe678');
-    damageBrick(b, dmg, { isLightning: true, ignoreShield: true });
+    damageBrick(b, dmg, { source: 'chain_lightning', isLightning: true, ignoreShield: true });
     px = tx; py = ty;
   });
   if (state.boss && state.boss.hp > 0 && cands.length < maxT && Math.hypot(state.boss.x - px, state.boss.y - py) < 235) {
     addLightningArc(px, py, state.boss.x, state.boss.y, '#78ecff');
-    damageBoss(dmg, false, true);
+    damageBoss(dmg, false, true, 'chain_lightning');
   }
 }
 
@@ -3160,11 +3314,12 @@ function fireRailgunBeam(x) {
   addPopup(x, PADDLE_Y - 38, '✦ 电磁轨道炮!', '#8ae8ff', 18);
   state.beams.push({ x, w: 32, life: 0.34, maxLife: 0.34 });
   const bd = getBaseBallDamage() * getGlobalDamageMultiplier() * 2.6;
-  state.bricks.forEach(b => { if (b.hp > 0 && b.x + b.w >= x - 22 && b.x <= x + 22) damageBrick(b, bd, { isLightning: true, ignoreShield: true }); });
-  if (state.boss && state.boss.hp > 0 && Math.abs(state.boss.x - x) < state.boss.r + 24) damageBoss(bd * 1.2, true, true);
+  state.bricks.forEach(b => { if (b.hp > 0 && b.x + b.w >= x - 22 && b.x <= x + 22) damageBrick(b, bd, { source: 'syn_railgun', isLightning: true, ignoreShield: true }); });
+  if (state.boss && state.boss.hp > 0 && Math.abs(state.boss.x - x) < state.boss.r + 24) damageBoss(bd * 1.2, true, true, 'syn_railgun');
 }
 
 function firePinballNails(x, y) {
+  if (state.homingNails.length > 21) return;
   const targets = [];
   if (state.boss && state.boss.hp > 0) targets.push({ isBoss: true, hp: 9999 });
   state.bricks.forEach(b => { if (b.hp > 0) targets.push({ isBoss: false, brick: b, hp: b.hp }); });
@@ -3177,25 +3332,27 @@ function firePinballNails(x, y) {
   }
 }
 
-function damageBoss(amount, isCrit = false, isLightning = false) {
+function damageBoss(amount, isCrit = false, isLightning = false, source = 'ball', tick = false) {
   const boss = state.boss;
   if (!boss || boss.hp <= 0) return;
-  boss.hp = Math.max(0, boss.hp - amount);
-  boss.hitFlash = 0.12;
+  const loss = takeHp(boss, amount, source);
   state.noHitTimer = 0;
-  state.combo++; if (state.combo > state.maxCombo) state.maxCombo = state.combo;
-  state.score += Math.round(amount * 95);
-
-  if (isLightning && boss.burnTimer > 0 && hasSynergy('syn_plasma')) {
-    boss.hp = Math.max(0, boss.hp - amount * 1.6);
-    addPopup(boss.x, boss.y - boss.r - 18, '✦ 首领过载!', '#ffe478', 19);
-    addShockwave(boss.x, boss.y, 110, '#ffe478');
+  if (!tick) {
+    boss.hitFlash = 0.12;
+    state.combo++; if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+    state.score += Math.round(loss * 95);
+    if (boss.hp > 0 && isLightning && boss.burnTimer > 0 && hasSynergy('syn_plasma')) {
+      boss.burnTimer = 0;
+      takeHp(boss, amount * 1.6, 'syn_plasma');
+      addPopup(boss.x, boss.y - boss.r - 18, '✦ 首领过载!', '#ffe478', 19);
+      addShockwave(boss.x, boss.y, 110, '#ffe478');
+    }
+    addPopup(boss.x + (Math.random() - 0.5) * 42, boss.y - boss.r - 6, isCrit ? `重创 -${Math.round(loss * 10)}!` : `-${Math.round(loss * 10)}`, isCrit ? '#ffe478' : '#ff9b70', isCrit ? 19 : 15);
+    emitParticles(boss.x, boss.y, isCrit ? 16 : 8, '#ffaa59', 210, 4);
   }
-  addPopup(boss.x + (Math.random() - 0.5) * 42, boss.y - boss.r - 6, isCrit ? `重创 -${Math.round(amount * 10)}!` : `-${Math.round(amount * 10)}`, isCrit ? '#ffe478' : '#ff9b70', isCrit ? 19 : 15);
-  emitParticles(boss.x, boss.y, isCrit ? 16 : 8, '#ffaa59', 210, 4);
 
   const ratio = boss.hp / boss.maxHp;
-  if (boss.type === 'gear_sentinel' && ratio <= 0.5 && !boss.summonedHalf) {
+  if (ratio > 0 && boss.type === 'gear_sentinel' && ratio <= 0.5 && !boss.summonedHalf) {
     boss.summonedHalf = true; boss.phase = 2;
     addPopup(W / 2, boss.y + 72, '首领狂暴 · 召唤引信防线!', '#ff7d57', 19, 0);
     triggerShake(8, 0.28); sfx.explosion();
@@ -3208,7 +3365,7 @@ function damageBoss(amount, isCrit = false, isLightning = false) {
         burnTimer: 0, burnDps: 0, hitFlash: 0, plasmaCd: 0, shielded: false, treasureTimer: 0,
       });
     }
-  } else if (boss.type === 'chrono_engine') {
+  } else if (ratio > 0 && boss.type === 'chrono_engine') {
     if (ratio <= 0.66 && boss.phase === 1) {
       boss.phase = 2; addPopup(W / 2, boss.y + 72, '二阶段：钟摆引力场（暴击加成↑）', '#99e9ff', 18, 0); triggerShake(7, 0.25);
     } else if (ratio <= 0.33 && boss.phase === 2) {
@@ -3237,6 +3394,42 @@ function damageBoss(amount, isCrit = false, isLightning = false) {
    ============================================================================ */
 const keys = { left: false, right: false };
 
+// Only physical catches and collisions trigger evolutions. Secondary damage never re-enters them.
+function onCatch(ball, off) {
+  if (state.evolved.kinetic && Math.abs(off) < 0.28) {
+    ball.quake = true;
+    addPopup(ball.x, PADDLE_Y - 56, '震层蓄力', '#ffe478', 15);
+  }
+  if (!state.evolved.volt || state.thunderCd > 0) return;
+  const t = state.boss || state.bricks.reduce((best, b) => b.hp > (best?.hp || 0) ? b : best, null);
+  if (!t) return;
+  state.thunderCd = 1.2;
+  const dmg = getBaseBallDamage() * Math.min(2.4, getGlobalDamageMultiplier()) * 2;
+  const x = t.x + (t.w || 0) / 2;
+  addLightningArc(x, PLAY_T, x, t.y, '#83ebff');
+  addPopup(x, t.y, '天罚', '#8ae8ff', 16);
+  if (state.boss) damageBoss(dmg, false, true, 'evo_volt');
+  else damageBrick(t, dmg, { source: 'evo_volt', isLightning: true, ignoreShield: true });
+}
+function onImpact(ball, target) {
+  if (!state.evolved.pyro && !ball.quake) return;
+  const dmg = getBaseBallDamage() * Math.min(2.4, getGlobalDamageMultiplier());
+  if (ball.quake) {
+    ball.quake = false;
+    addPopup(ball.x, ball.y, '震层', '#ffe478', 18);
+    if (target.row == null) damageBoss(dmg * 2, true, false, 'evo_kinetic');
+    else {
+      addLightningArc(PLAY_L, target.y + 10, PLAY_R, target.y + 10, '#ffe39c');
+      for (const b of state.bricks) if (b.row === target.row && b.hp > 0)
+        damageBrick(b, dmg, { source: 'evo_kinetic' });
+    }
+  }
+  if (state.evolved.pyro && ++state.coronaHits >= 5) {
+    state.coronaHits = 0;
+    triggerExplosion(ball.x, ball.y, 84, dmg * 1.25, '日冕', 'evo_pyro');
+  }
+}
+
 function launchDockedBalls() {
   let launched = false;
   state.balls.forEach(b => {
@@ -3247,7 +3440,13 @@ function launchDockedBalls() {
       launched = true;
     }
   });
-  if (launched) { sfx.paddle(true); triggerShake(2.5, 0.08); }
+  if (launched) {
+    sfx.paddle(true); triggerShake(2.5, 0.08);
+    if (state.evolved.prism) {
+      for (const offset of [-0.48, 0.48]) spawnMiniBall(state.paddle.x, PADDLE_Y - 24, -Math.PI / 2 + offset, 'evo_prism');
+      addPopup(state.paddle.x, PADDLE_Y - 42, '幻日 · 双影', '#e6b8ff', 16);
+    }
+  }
   return launched;
 }
 function triggerSlam() {
@@ -3273,8 +3472,13 @@ function triggerDash(preferredDir = 0) {
   emitParticles(state.paddle.x - dir * (state.paddle.w / 2), PADDLE_Y, 14, '#70e8ff', 220, 3.8);
 }
 
+function consumeShield() {
+  if (state.emShieldsLeft <= getRelicTier('em_shield')) countUse('em_shield');
+  state.emShieldsLeft--;
+}
+
 function update(dt) {
-  if (state.phase !== 'playing') return;
+  if (state.phase !== 'playing' || document.hidden) return;
   if (state.hitstopTimer > 0) { state.hitstopTimer = Math.max(0, state.hitstopTimer - dt); return; }
 
   if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
@@ -3305,10 +3509,17 @@ function update(dt) {
 
   const hasDocked = state.balls.some(b => b.docked);
   if (hasDocked) {
+    updateEffects(dt);
     state.aimAngle += state.aimSweepDir * 1.15 * dt;
     if (state.aimAngle > -Math.PI * 0.28) { state.aimAngle = -Math.PI * 0.28; state.aimSweepDir = -1; }
     if (state.aimAngle < -Math.PI * 0.72) { state.aimAngle = -Math.PI * 0.72; state.aimSweepDir = 1; }
-  } else state.noHitTimer += dt;
+    // Freeze residual burns, projectiles and nails until the next serve.
+    for (const ball of state.balls) ball.x = p.x + ball.dockOffset;
+    return;
+  }
+  state.noHitTimer += dt;
+  state.journal.seconds += dt;
+  state.thunderCd = Math.max(0, state.thunderCd - dt);
 
   for (let i = state.bricks.length - 1; i >= 0; i--) {
     const b = state.bricks[i];
@@ -3316,9 +3527,10 @@ function update(dt) {
     if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
     if (b.plasmaCd > 0) b.plasmaCd = Math.max(0, b.plasmaCd - dt);
     if (b.burnTimer > 0) {
+      const burnDt = Math.min(dt, b.burnTimer);
       b.burnTimer = Math.max(0, b.burnTimer - dt);
       if (Math.random() < 0.2) emitParticles(b.x + Math.random() * b.w, b.y + b.h / 2, 1, '#ff8533', 50, 2.8);
-      damageBrick(b, b.burnDps * dt, { silent: true, ignoreShield: true });
+      damageBrick(b, b.burnDps * burnDt, { source: b.burnSource, silent: true, ignoreShield: true });
     }
     if (b.type === 'treasure' && b.treasureTimer > 0 && !hasDocked) {
       b.treasureTimer -= dt;
@@ -3358,9 +3570,10 @@ function update(dt) {
     const boss = state.boss;
     if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
     if (boss.burnTimer > 0) {
-      boss.burnTimer = Math.max(0, boss.burnTimer - dt);
-      boss.hp = Math.max(0, boss.hp - boss.burnDps * dt);
-      if (boss.hp <= 0) damageBoss(0.1);
+      const burnDt = Math.min(dt, boss.burnTimer);
+      boss.burnTimer -= burnDt;
+      damageBoss(boss.burnDps * burnDt, false, false, boss.burnSource, true);
+      if (!state.boss) { onWaveCleared(); return; }
     }
     boss.angle += dt * (boss.phase === 3 ? 2.4 : 0.9);
     boss.shieldAngle += dt * (boss.type === 'chrono_engine' ? -1.35 : 1.15);
@@ -3392,7 +3605,7 @@ function update(dt) {
     if (p.dashTimer <= 0 && pr.y + pr.r >= PADDLE_Y - p.h / 2 && pr.y - pr.r <= PADDLE_Y + p.h / 2 && pr.x + pr.r >= p.x - p.w / 2 && pr.x - pr.r <= p.x + p.w / 2) {
       state.bossProjectiles.splice(i, 1);
       if (state.emShieldsLeft > 0) {
-        state.emShieldsLeft--; addPopup(p.x, PADDLE_Y - 24, '电磁护盾格挡!', '#78e8ff', 15);
+        consumeShield(); addPopup(p.x, PADDLE_Y - 24, '电磁护盾格挡!', '#78e8ff', 15);
         addShockwave(p.x, PADDLE_Y, 64, '#78e8ff'); sfx.bumper();
       } else {
         p.slowTimer = 2.4; triggerShake(5, 0.16); addPopup(p.x, PADDLE_Y - 24, '过热减速!', '#ff7d57', 15); sfx.hurt();
@@ -3433,7 +3646,7 @@ function update(dt) {
       const auraDmg = [0.5, 0.9, 1.4][mt - 1] * dt * 8;
       state.bricks.forEach(b => {
         if (b.hp > 0 && ball.x > b.x - 16 && ball.x < b.x + b.w + 16 && ball.y > b.y - 16 && ball.y < b.y + b.h + 16) {
-          damageBrick(b, auraDmg, { silent: true, applyBurn: true });
+          damageBrick(b, auraDmg, { source: 'magma_trail', silent: true, applyBurn: true });
         }
       });
     }
@@ -3480,6 +3693,8 @@ function update(dt) {
             ball.vy = -Math.max(360, Math.abs(ball.vy) + 110);
             ball.vx = inward * Math.max(150, Math.abs(ball.vx));
             ball.critCharge = Math.max(ball.critCharge, 1);
+            countUse('auto_flippers');
+            if (!ball.critCharge || ball.critMult <= 1 + [0.35, 0.65, 1.0][af - 1]) ball.critSource = 'auto_flippers';
             ball.critMult = Math.max(ball.critMult, 1 + [0.35, 0.65, 1.0][af - 1]);
             if (rail.side === 'L') state.flipperFlashL = 0.28; else state.flipperFlashR = 0.28;
             addPopup(ball.x, ball.y - 16, '辅弹臂暴击救球!', '#ffe478', 15);
@@ -3506,6 +3721,8 @@ function update(dt) {
         if (isSlam || isDash) {
           const cm = getCritMultiplier();
           ball.critCharge = 1; ball.critMult = cm;
+          ball.critSource = getRelicTier('thruster_slam') ? 'thruster_slam' : null;
+          if (ball.critSource) countUse('thruster_slam');
           if (isDash) ball.spin = p.dashDir * 1.45;
           p.slamWindow = 0;
           addShockwave(ball.x, pyTop, 60, '#ffe478');
@@ -3513,9 +3730,10 @@ function update(dt) {
           triggerHitstop(0.025); triggerShake(4.2, 0.13); sfx.paddle(true); sfx.crit();
           if (hasSynergy('syn_railgun')) fireRailgunBeam(p.x);
         } else if (Math.abs(off) < 0.28 && cab.centerCritBonus > 0) {
-          ball.critCharge = 1; ball.critMult = 1 + cab.centerCritBonus; sfx.paddle(false);
+          ball.critCharge = 1; ball.critMult = 1 + cab.centerCritBonus; ball.critSource = null; sfx.paddle(false);
         } else sfx.paddle(false);
 
+        onCatch(ball, off);
         if (getRelicTier('static_charge')) ball.staticReady = true;
         applyAntiStallHoming(ball);
       }
@@ -3551,15 +3769,15 @@ function update(dt) {
         const cy = Math.max(br.y, Math.min(ball.y, br.y + br.h));
         const dx = ball.x - cx, dy = ball.y - cy;
         if (dx * dx + dy * dy <= ball.r * ball.r) {
-          let hitDmg = getBaseBallDamage() * getGlobalDamageMultiplier() * (ball.mini ? 0.45 : 1);
-          let isCrit = false, critLabel = '';
-          if (ball.critCharge > 0) {
-            hitDmg *= ball.critMult; isCrit = ball.critMult >= 1.8;
-            critLabel = ball.critMult.toFixed(1).replace(/\.0$/, ''); ball.critCharge--;
-          }
+          const isCrit = ball.critCharge > 0 && ball.critMult >= 1.8;
+          const critLabel = ball.critMult.toFixed(1).replace(/\.0$/, '');
+          const hit = impactParts(ball);
+          let hitDmg = hit.total;
           if (ball.staticReady) {
             const st = getRelicTier('static_charge');
-            hitDmg += [1.6, 2.8, 4.2][st - 1] * getGlobalDamageMultiplier();
+            const charge = [1.6, 2.8, 4.2][st - 1] * getGlobalDamageMultiplier();
+            hit.parts.static_charge = charge / hit.scale;
+            hitDmg += charge;
             ball.staticReady = false;
             addLightningArc(br.x + br.w / 2, PLAY_T, br.x + br.w / 2, br.y + br.h / 2, '#ffe478');
             addPopup(br.x + br.w / 2, br.y - 12, '高压落雷!', '#8ae8ff', 16); sfx.lightning();
@@ -3578,7 +3796,9 @@ function update(dt) {
           }
 
           const applyBurn = getRelicTier('giant_fireball') > 0 || (ball.mini && hasSynergy('syn_meteor'));
-          const broken = damageBrick(br, hitDmg, { isCrit, critLabel, applyBurn });
+          const burnSource = getRelicTier('giant_fireball') ? 'giant_fireball' : 'syn_meteor';
+          const broken = damageBrick(br, hitDmg, { isCrit, critLabel, applyBurn, burnSource, source: hit.parts });
+          onImpact(ball, br);
           if (!broken) sfx.brickHit(state.combo, br.type === 'armor');
           if (getRelicTier('chain_lightning') && ball.voltCd <= 0) {
             ball.voltCd = 0.14;
@@ -3588,7 +3808,7 @@ function update(dt) {
           ball.hitCounter++;
           const bp = getRelicTier('black_powder');
           if (bp && ball.hitCounter % [6, 5, 4][bp - 1] === 0) {
-            triggerExplosion(br.x + br.w / 2, br.y + br.h / 2, 70, hitDmg * [1.0, 1.4, 1.9][bp - 1], '黑火药爆破!');
+            triggerExplosion(br.x + br.w / 2, br.y + br.h / 2, 70, hitDmg * [1.0, 1.4, 1.9][bp - 1], '黑火药爆破!', 'black_powder');
           }
           const sc = getRelicTier('split_core');
           if (sc && !ball.mini && ball.splitCd <= 0 && br.type === 'armor' && Math.random() < [0.24, 0.38, 0.52][sc - 1]) {
@@ -3624,10 +3844,14 @@ function update(dt) {
           ball.x = boss.x + nx * (boss.r + ball.r + 2); ball.y = boss.y + ny * (boss.r + ball.r + 2);
           const dot = ball.vx * nx + ball.vy * ny;
           ball.vx -= 2 * dot * nx; ball.vy -= 2 * dot * ny;
-          let hd = getBaseBallDamage() * getGlobalDamageMultiplier() * (ball.mini ? 0.45 : 1), isCrit = false;
-          if (ball.critCharge > 0) { hd *= ball.critMult; isCrit = ball.critMult >= 1.8; ball.critCharge--; }
-          if (getRelicTier('giant_fireball') || (ball.mini && hasSynergy('syn_meteor'))) { boss.burnTimer = 3.0; boss.burnDps = 1.2; }
-          damageBoss(hd, isCrit); sfx.brickHit(state.combo, false);
+          const isCrit = ball.critCharge > 0 && ball.critMult >= 1.8;
+          const hit = impactParts(ball);
+          if (getRelicTier('giant_fireball') || (ball.mini && hasSynergy('syn_meteor'))) {
+            boss.burnTimer = 3.0; boss.burnDps = 1.2;
+            boss.burnSource = getRelicTier('giant_fireball') ? 'giant_fireball' : 'syn_meteor';
+          }
+          damageBoss(hit.total, isCrit, false, hit.parts); sfx.brickHit(state.combo, false);
+          onImpact(ball, boss);
           const sc = getRelicTier('split_core');
           if (sc && !ball.mini && ball.splitCd <= 0 && Math.random() < [0.22, 0.34, 0.48][sc - 1]) {
             ball.splitCd = 0.45;
@@ -3640,14 +3864,14 @@ function update(dt) {
       if (ball.y - ball.r > H + 4) {
         if (ball.mini) {
           if (ball.bouncesLeft > 0) {
-            ball.bouncesLeft--; ball.y = H - ball.r - 4; ball.vy = -Math.abs(ball.vy);
+            countUse('prism_bounce'); ball.bouncesLeft--; ball.y = H - ball.r - 4; ball.vy = -Math.abs(ball.vy);
             addShockwave(ball.x, H - 10, 40, '#d594ff'); sfx.bumper();
           } else {
-            if (hasSynergy('syn_meteor')) triggerExplosion(ball.x, H - 24, 86, getBaseBallDamage() * 2.0, '流星坠爆!');
+            if (hasSynergy('syn_meteor')) triggerExplosion(ball.x, H - 24, 86, getBaseBallDamage() * 2.0, '流星坠爆!', 'syn_meteor');
             destroyed = true; break;
           }
         } else if (state.emShieldsLeft > 0) {
-          state.emShieldsLeft--; ball.y = H - ball.r - 8; ball.vy = -Math.abs(ball.vy);
+          consumeShield(); ball.y = H - ball.r - 8; ball.vy = -Math.abs(ball.vy);
           addShockwave(ball.x, H - 12, 88, '#78e8ff'); addPopup(ball.x, H - 42, '电磁屏障救球!', '#78e8ff', 17); sfx.bumper();
         } else { destroyed = true; break; }
       }
@@ -3655,7 +3879,7 @@ function update(dt) {
     if (destroyed) state.balls.splice(bi, 1);
   }
 
-  if (state.balls.length === 0) {
+  if (state.balls.length === 0 && (state.boss || state.bricks.some(b => b.hp > 0))) {
     state.hearts--; state.combo = 0; triggerShake(9, 0.28); sfx.hurt(); updateHud();
     if (state.hearts <= 0) { openSummary(false); return; }
     addPopup(W / 2, H * 0.62, '弹球失守 · 生命 -1', '#ff7d57', 19, 0);
@@ -3679,7 +3903,7 @@ function update(dt) {
     n.vx += ((dx / d) * 580 - n.vx) * Math.min(1, dt * 11); n.vy += ((dy / d) * 580 - n.vy) * Math.min(1, dt * 11);
     n.x += n.vx * dt; n.y += n.vy * dt;
     if (d < 22) {
-      if (n.target.isBoss) damageBoss(n.dmg, false); else damageBrick(n.target.brick, n.dmg, { ignoreShield: true });
+      if (n.target.isBoss) damageBoss(n.dmg, false, false, 'syn_pinball'); else damageBrick(n.target.brick, n.dmg, { source: 'syn_pinball', ignoreShield: true });
       emitParticles(n.x, n.y, 6, '#ffe082', 140, 2.8); state.homingNails.splice(i, 1);
     }
   }
@@ -3707,6 +3931,7 @@ function update(dt) {
       }
     }
     if (pk.y + pk.r >= PADDLE_Y - p.h / 2 - 8 && pk.y - pk.r <= PADDLE_Y + p.h / 2 + 12 && Math.abs(pk.x - p.x) <= p.w / 2 + 18) {
+      if (hasMag) countUse('gold_magnet');
       state.gold += pk.val; state.score += pk.val * 5; sfx.coin();
       addPopup(pk.x, PADDLE_Y - 22, `+${pk.val}金`, '#ffd86b', 14, 0);
       state.pickups.splice(i, 1); continue;
@@ -3714,6 +3939,11 @@ function update(dt) {
     if (pk.y > H + 25) state.pickups.splice(i, 1);
   }
 
+  updateEffects(dt);
+  if (!state.bricks.some(b => b.hp > 0) && !(state.boss && state.boss.hp > 0)) onWaveCleared();
+}
+
+function updateEffects(dt) {
   for (let i = state.smokePuffs.length - 1; i >= 0; i--) {
     const sm = state.smokePuffs[i]; sm.life -= dt; sm.x += sm.vx * dt; sm.y += sm.vy * dt; sm.r += dt * 14;
     if (sm.life <= 0) state.smokePuffs.splice(i, 1);
@@ -3732,8 +3962,6 @@ function update(dt) {
     const sw = state.shockwaves[i]; sw.life -= dt; sw.r = sw.maxR * (1 - sw.life / sw.maxLife);
     if (sw.life <= 0) state.shockwaves.splice(i, 1);
   }
-
-  if (!state.bricks.some(b => b.hp > 0) && !(state.boss && state.boss.hp > 0)) onWaveCleared();
 }
 
 function collideSolidApron(ball, rail) {
@@ -4246,7 +4474,7 @@ function render(nowMs = performance.now()) {
     ctx.beginPath(); ctx.roundRect(W / 2 - 178, H * 0.45 - 24, 356, 48, 12); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff3cc'; ctx.font = '900 18.5px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(state.waveBannerText, W / 2, H * 0.45);
+    ctx.fillText(state.waveBannerText, W / 2, H * 0.45, 336);
     ctx.globalAlpha = 1;
   }
 
@@ -4257,7 +4485,12 @@ function render(nowMs = performance.now()) {
    10. WAVE CLEAR, ORNATE TAROT DRAFT, SHOP, CODEX & HUD SYNC
    ============================================================================ */
 function saveCheckpoint() {
+  const drafting = state.phase === 'draft';
   saveData.checkpoint = {
+    combo: state.combo, stage: state.phase, offer: state.offer, boon: state.boon,
+    cards: drafting ? state.draftOptions.map(r => r.id) : [],
+    rolls: drafting ? state.rerollsThisWave : 0,
+    journal: JSON.parse(JSON.stringify(state.journal)),
     cabinetId: state.cabinetId, difficulty: state.difficulty, wave: state.wave, endless: state.endless, score: state.score,
     gold: state.gold, hearts: state.hearts, maxHearts: state.maxHearts, maxCombo: state.maxCombo,
     bricksBrokenTotal: state.bricksBrokenTotal, bossesDefeated: state.bossesDefeated,
@@ -4268,6 +4501,8 @@ function saveCheckpoint() {
 function clearCheckpoint() { saveData.checkpoint = null; writeSave(saveData); }
 
 function onWaveCleared() {
+  if (state.phase !== 'playing') return;
+  state.boon = null;
   sfx.waveClear();
   const clearBonus = 30 + state.wave * 10;
   state.gold += clearBonus; state.score += 300 + state.wave * 80;
@@ -4275,11 +4510,65 @@ function onWaveCleared() {
   if (state.score > saveData.records.highScore) saveData.records.highScore = state.score;
 
   if (state.wave === 10 && !state.endless) {
-    saveData.records.victories++; writeSave(saveData); openSummary(true); return;
+    // P1 could leave a wave-10 checkpoint behind even after a recorded win.
+    saveData.records.victories = Math.min(saveData.records.totalRuns, saveData.records.victories + 1);
+    openSummary(true); return;
   }
   state.wave++;
+  state.popups = [];
+  enterIntermission();
+}
+
+function enterIntermission() {
+  const wave = state.wave;
+  if (wave !== 2 && wave % 5 > 1 && Math.random() >= 0.55) { openDraft(); return; }
+  const upgrades = RELICS.filter(r => getRelicTier(r.id) > 0 && getRelicTier(r.id) < r.maxTier);
+  const offers = ['guard', 'wager'];
+  if (upgrades.length && state.hearts > 1) offers.push(upgrades[Math.floor(Math.random() * upgrades.length)].id);
+  state.offer = offers[Math.floor(Math.random() * offers.length)];
+  openEvent();
+}
+function dealDetails() {
+  if (state.offer === 'guard') return {
+    title: '线圈租约', art: ART.em_shield, cost: '支付 60 金', allowed: state.gold >= 60,
+    gain: '本波加装 2 层电磁屏障', note: '每层可救一次主球或挡一发首领弹。波末失效。', reason: '金币不足',
+  };
+  if (state.offer === 'wager') return {
+    title: '窄轨赌约', art: ART.auto_flippers, cost: '本波挡板宽度 −22%', allowed: true,
+    gain: '立即领取 75 金', note: '酒馆拓宽后仍按新宽度扣减，本波结束自动复原。',
+  };
+  const r = RELIC_MAP[state.offer], t = getRelicTier(state.offer);
+  if (!r || !t || t >= r.maxTier) return null;
+  return {
+    title: '赤心锻炉', art: r.art, cost: '消耗 1 颗生命', allowed: state.hearts > 1, reason: '至少保留 1 颗生命',
+    gain: `${r.name} · ${'★'.repeat(t)} → ${'★'.repeat(t + 1)}`, note: r.desc(t + 1) + ' ' + evolutionText(r, t + 1),
+  };
+}
+function openEvent() {
+  const deal = dealDetails();
+  if (!deal) { state.offer = null; openDraft(); return; }
+  state.phase = 'event';
+  ui.eventHeading.textContent = `奇遇 · ${deal.title}`;
+  ui.eventSub.textContent = `第 ${state.wave} 波${state.wave % 5 ? '' : '首领战'}前 · 已领过关奖励 +${30 + (state.wave - 1) * 10} 金｜持有 ${state.gold} 金 · ${state.hearts} ♥`;
+  ui.eventDeal.innerHTML = `${deal.art}<div><strong>代价 · ${deal.cost}</strong><br><b>回报 · ${deal.gain}</b><br>${deal.note}</div>`;
+  ui.acceptDeal.disabled = !deal.allowed;
+  ui.acceptDeal.textContent = deal.allowed ? '签约 · E' : deal.reason;
   saveCheckpoint();
-  openDraft(clearBonus);
+  setOverlay('ovEvent', true);
+  updateHud();
+}
+function resolveEvent(accept) {
+  if (state.phase !== 'event') return;
+  if (accept) {
+    if (!dealDetails()?.allowed) return;
+    if (state.offer === 'guard') { state.gold -= 60; state.boon = 'guard'; }
+    else if (state.offer === 'wager') { state.gold += 75; state.boon = 'wager'; }
+    else { state.hearts--; state.relics[state.offer]++; syncEvolutions(); }
+    sfx.pickRelic();
+  }
+  state.offer = null;
+  setOverlay('ovEvent', false);
+  openDraft();
 }
 
 function rollDraftOptions(isStarter = false) {
@@ -4323,9 +4612,11 @@ function rollDraftOptions(isStarter = false) {
     }
     for (let i = 0; i < w; i++) weighted.push(r);
   });
-  while (picked.length < 3 && used.size < pool.length) {
+  // Draw without replacement even with only one or two non-maxed relics left.
+  while (picked.length < 3 && weighted.length) {
     const c = weighted[Math.floor(Math.random() * weighted.length)];
-    if (!used.has(c.id)) { used.add(c.id); picked.push(c); }
+    picked.push(c);
+    for (let i = weighted.length - 1; i >= 0; i--) if (weighted[i] === c) weighted.splice(i, 1);
   }
   const synIdx = picked.findIndex(r => !schools.has(r.school) && SYNERGIES.some(s => !state.synergies[s.id] && s.req.includes(r.school) && schools.has(s.req[0] === r.school ? s.req[1] : s.req[0])));
   if (synIdx !== -1 && synIdx !== 1 && picked.length === 3) {
@@ -4334,17 +4625,17 @@ function rollDraftOptions(isStarter = false) {
   state.draftOptions = picked;
 }
 
-function openDraft(clearBonus = 0, isStarter = false) {
+function openDraft(isStarter = false, checkpoint = null) {
   state.phase = 'draft';
   state.isStarterDraft = isStarter;
-  state.rerollsThisWave = 0;
-  rollDraftOptions(isStarter);
+  state.rerollsThisWave = checkpoint?.rolls || 0;
+  if (checkpoint) state.draftOptions = checkpoint.cards.map(id => RELIC_MAP[id]);
+  else rollDraftOptions(isStarter);
   if (isStarter) {
     ui.draftHeading.textContent = '启程赠礼 · 选择初始遗物';
     ui.draftSub.textContent = `${getCabinet().name} 已就绪 · 先选择一件初始核心遗物，随即开启第 1 波远征（快捷键 1 / 2 / 3）`;
   } else {
-    ui.draftHeading.textContent = '选择一件遗物';
-    ui.draftSub.textContent = `第 ${state.wave - 1} 波已清空（通关奖励 +${clearBonus} 金）· 从三张强化遗物中任选其一（快捷键 1 / 2 / 3）`;
+    ui.draftHeading.textContent = '黄铜酒馆 · 选择遗物';
   }
   renderDraftModal();
   setOverlay('ovDraft', true);
@@ -4353,23 +4644,23 @@ function openDraft(clearBonus = 0, isStarter = false) {
 
 function renderDraftModal() {
   const schools = getOwnedSchools();
-  let featuredSynUsed = false;
+  if (!state.isStarterDraft) {
+    const effect = state.boon === 'guard' ? ' · 本波护盾 +2' : state.boon === 'wager' ? ' · 本波挡板 −22%' : '';
+    ui.draftSub.textContent = `第 ${state.wave - 1} 波已清空（+${30 + (state.wave - 1) * 10} 金） · 持有 ${state.gold} 金 · ${state.hearts} ♥${effect} · ${state.draftOptions.length ? '按数字键选卡' : '全遗物满星，请跳过'}`;
+    saveCheckpoint();
+  }
   ui.draftGrid.innerHTML = state.draftOptions.map((r, idx) => {
     const curTier = getRelicTier(r.id), nextTier = curTier + 1;
     const sm = SCHOOL_META[r.school];
-    let unlocksSyn = null;
-    if (!schools.has(r.school)) {
-      unlocksSyn = SYNERGIES.find(s => !state.synergies[s.id] && s.req.includes(r.school) && schools.has(s.req[0] === r.school ? s.req[1] : s.req[0]));
-    }
-    const isFeaturedSyn = !!unlocksSyn && (!featuredSynUsed && (idx === 1 || !state.draftOptions.some((o, oi) => oi === 1 && !schools.has(o.school) && SYNERGIES.some(s => !state.synergies[s.id] && s.req.includes(o.school) && schools.has(s.req[0] === o.school ? s.req[1] : s.req[0])))));
-    if (isFeaturedSyn) featuredSynUsed = true;
-
+    const links = previewLinks(r.school, schools);
+    const isFeaturedSyn = links.some(link => link.activates);
     const cardSchool = isFeaturedSyn ? 'synergy' : r.school;
-    const crestText = isFeaturedSyn ? '✦ 双系羁绊' : sm.tag;
-    const artHtml = isFeaturedSyn ? unlocksSyn.art : r.art;
+    const crestText = sm.tag + (isFeaturedSyn ? ' · 黄金羁绊' : '');
+    const artHtml = r.art;
     const tierText = state.isStarterDraft ? '初始遗物 ★' : (curTier === 0 ? '全新遗物 ★' : `升星强化 ${'★'.repeat(curTier)} → ${'★'.repeat(nextTier)}`);
-    const synNote = unlocksSyn ? `<div class="tarot-syn-call">✦ 激活【${unlocksSyn.name}】· ${unlocksSyn.reqLabel}</div>` : '';
-
+    const synNote = `<div class="tarot-syn-call">${links.map(s =>
+      `<div class="${s.activates ? 'ready' : ''}">✦ ${s.name} · ${s.status}</div>`).join('')}</div>
+      <div class="tarot-evo${nextTier === r.maxTier && !state.evolved[r.school] ? ' ready' : ''}">${evolutionText(r, nextTier)}</div>`;
     return `
       <button type="button" class="tarot-card" data-school="${cardSchool}" data-idx="${idx}">
         <div class="tarot-crest">${crestText}</div>
@@ -4395,7 +4686,7 @@ function renderDraftModal() {
   } else {
     const rc = 40 + state.rerollsThisWave * 20;
     ui.btnReroll.textContent = `🎲 刷新卡池 (${rc}金)`;
-    ui.btnReroll.disabled = state.gold < rc;
+    ui.btnReroll.disabled = !state.draftOptions.length || state.gold < rc;
     ui.btnBuyHeart.style.display = 'inline-flex';
     ui.btnBuyWidth.style.display = 'inline-flex';
     ui.btnBuyHeart.textContent = state.hearts >= state.maxHearts ? '♥ 生命已满' : '♥ 商店：生命 +1 (80金)';
@@ -4408,24 +4699,148 @@ function renderDraftModal() {
 }
 
 function pickDraftRelic(idx) {
+  if (state.phase !== 'draft') return;
   const r = state.draftOptions[idx]; if (!r) return;
   sfx.unlock(); bgm.start();
   state.relics[r.id] = Math.min(r.maxTier, getRelicTier(r.id) + 1);
+  if (getRelicTier(r.id) === r.maxTier && !state.evolved[r.school])
+    addPopup(W / 2, H * 0.56, `终极进化 · ${EVOLUTIONS[r.school].name}`, '#ffe478', 22, 0);
   discoverItem(r.id); checkSynergyUnlocks(true); sfx.pickRelic();
   finishDraft();
 }
 function finishDraft() {
+  if (state.phase !== 'draft') return;
   state.isStarterDraft = false;
   setOverlay('ovDraft', false); state.phase = 'playing';
   saveCheckpoint(); buildWave(state.wave); updateSidebar(); updateHud(); render();
+}
+
+const USE_NAMES = {
+  em_shield: '格挡 / 救球', prism_bounce: '反弹', auto_flippers: '辅弹',
+  gold_magnet: '拾取', thruster_slam: '重击蓄力',
+};
+const reportNumber = n => n >= 1e7 ? n.toExponential(2) : n.toFixed(1);
+function makeReport(victory) {
+  const { partial, seconds, damage, uses } = state.journal;
+  const total = Object.values(damage).reduce((a, b) => a + b, 0);
+  const rows = [];
+  function row(id, name, color) {
+    const value = damage[id] || 0;
+    const note = USE_NAMES[id] ? `${USE_NAMES[id]} ${uses[id] || 0} 次` : '';
+    rows.push({ id, name, color, note, value, amount: reportNumber(value), share: total ? value / total : 0 });
+  }
+  row('ball', '机台 · 主球', '#f1cb83');
+  if (damage.bomb) row('bomb', '引信炸弹砖', '#ff8969');
+  for (const r of RELICS) if (getRelicTier(r.id))
+    row(r.id, r.name + ' ' + '★'.repeat(getRelicTier(r.id)), SCHOOL_META[r.school].color);
+  for (const s of SYNERGIES) if (hasSynergy(s.id)) row(s.id, '羁绊 · ' + s.name, '#ffe07c');
+  for (const k of Object.keys(state.evolved)) row('evo_' + k, '进化 · ' + EVOLUTIONS[k].name, SCHOOL_META[k].color);
+  rows.sort((a, b) => b.value - a.value);
+  let paid = 0, cumulative = 0;
+  for (const item of rows) {
+    cumulative += item.share;
+    const rounded = Math.round(cumulative * 1000);
+    item.percent = total ? ((rounded - paid) / 10).toFixed(1) + '%' : '—';
+    paid = rounded;
+  }
+  const schools = [...getOwnedSchools()].map(k => {
+    const stars = RELICS.filter(r => r.school === k).reduce((n, r) => n + getRelicTier(r.id), 0);
+    return { stars, label: SCHOOL_META[k].name + ' ' + stars + '★' };
+  }).sort((a, b) => b.stars - a.stars);
+  const build = schools.map(s => s.label).join('  ·  ') || '素装出战';
+  const mode = state.endless ? '无尽深渊' : '十波远征';
+  const result = victory ? '远征凯旋' : '机台停机';
+  const caption = `${getCabinet().name} · ${getDiff().name} · ${mode} · 第 ${state.wave} 波`;
+  const duration = seconds > 0 && seconds < .1 ? '<0.1' : reportNumber(seconds);
+  const metrics = `有效伤害 ${reportNumber(total)}  ·  战斗 ${duration} 秒  ·  DPS ${seconds ? reportNumber(total / seconds) : '—'}`;
+  const scope = partial ? '旧档缺少历史统计，伤害、触发和战斗时间仅从首次续玩起算。' : '本局统计自首次发球起算。';
+  const notes = [scope, '按砖块与首领实际扣血统计，合击按构成分摊，连锁与灼烧归触发源。',
+    'DPS 为有效伤害除以战斗秒数，不计待发、停帧、暂停与波间时间。'];
+  return { result, caption, build, metrics, notes, rows };
+}
+
+// Draw directly to an origin-clean canvas. No file:// image reads or external fonts.
+function drawReport(report) {
+  const c = document.createElement('canvas');
+  c.width = 960; c.height = 650 + 62 * report.rows.length;
+  const g = c.getContext('2d'), h = c.height;
+  const gold = '#f4ce81', cream = '#fff1ce', muted = '#b9c7bf';
+  const paper = g.createLinearGradient(0, 0, 0, h);
+  paper.addColorStop(0, '#304349'); paper.addColorStop(.38, '#15262d'); paper.addColorStop(1, '#10191f');
+  g.fillStyle = '#322113'; g.fillRect(0, 0, 960, h);
+  g.fillStyle = paper; g.fillRect(14, 14, 932, h - 28);
+  for (const inset of [14, 23]) {
+    g.lineWidth = inset === 14 ? 5 : 1; g.strokeStyle = '#c89854';
+    g.strokeRect(inset, inset, 960 - 2 * inset, h - 2 * inset);
+  }
+  function text(label, x, y, size, color = cream, align = 'center', maxWidth = 844) {
+    g.font = `${size >= 28 ? 800 : 500} ${size}px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif`;
+    g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle';
+    g.fillText(label, x, y, maxWidth);
+  }
+  for (const x of [45, 915]) for (const y of [45, h - 45]) {
+    g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 2); g.fillStyle = gold; g.fill();
+    g.fillStyle = '#533013'; g.fillRect(x - 6, y - 1, 12, 2);
+  }
+  text('◆   肉 鸽 弹 珠 台    /    B R I C K   R O G U E   ◆', 480, 65, 23, gold);
+  text(report.result + '  ·  远征战报', 480, 127, 48);
+  text(report.caption, 480, 185, 27, muted);
+  g.fillStyle = '#0d191e'; g.fillRect(58, 219, 844, 115);
+  const metrics = [['得分', state.score.toLocaleString()], ['最高连击', '×' + state.maxCombo],
+    ['碎砖', state.bricksBrokenTotal], ['击破首领', state.bossesDefeated]];
+  metrics.forEach(([k, v], i) => {
+    text(k, 164 + i * 211, 250, 22, muted);
+    text(v, 164 + i * 211, 296, 34, gold, 'center', 190);
+  });
+  text(report.build, 480, 374, 28);
+  text(report.metrics, 480, 422, 30, gold);
+  text('伤害来源与触发', 66, 477, 23, muted, 'left');
+  text('有效伤害', 740, 477, 23, muted, 'right');
+  text('占比', 891, 477, 23, muted, 'right');
+  let y = 507;
+  for (const item of report.rows) {
+    g.fillStyle = '#ffffff0b'; g.fillRect(58, y, 844, 58);
+    g.fillStyle = item.color; g.fillRect(58, y, 5, 58); g.fillRect(76, y + 51, 809 * item.share, 3);
+    text(item.name, 76, y + 26, 26, cream, 'left', 288);
+    text(item.note, 378, y + 26, 21, muted, 'left', 195);
+    text(item.amount, 740, y + 26, 26, cream, 'right', 156);
+    text(item.percent, 891, y + 26, 28, gold, 'right', 136);
+    y += 62;
+  }
+  report.notes.forEach((n, i) => text(n, 480, y + 28 + 32 * i, 21, i ? muted : gold));
+  return c;
+}
+function exportReport(report) {
+  const fallback = document.getElementById('cardFallback');
+  fallback.replaceChildren();
+  try {
+    const data = drawReport(report).toDataURL('image/png');
+    if (!data.startsWith('data:image/png;base64,')) throw new Error('PNG');
+    const preview = new Image();
+    preview.alt = '远征战报，可长按保存'; preview.src = data;
+    const details = document.createElement('details');
+    details.innerHTML = '<summary>若未下载，展开图片长按或右键保存</summary>';
+    details.append(preview); fallback.append(details);
+    const link = document.createElement('a');
+    link.href = data; link.download = `肉鸽弹珠台-第${state.wave}波-${state.score}分.png`;
+    if ('download' in link) {
+      try { link.click(); } catch { details.open = true; }
+    } else details.open = true;
+  } catch {
+    const plain = document.createElement('textarea');
+    plain.readOnly = true;
+    plain.value = [report.result, report.caption, `得分 ${state.score} · 最高连击 ${state.maxCombo} · 碎砖 ${state.bricksBrokenTotal} · 首领 ${state.bossesDefeated}`,
+      report.build, report.metrics, ...report.rows.map(r => [r.name, r.note, r.amount, r.percent].join(' ')), ...report.notes].join('\n');
+    fallback.append('无法生成图片，请复制以下战报或截屏。', plain);
+    plain.select();
+  }
 }
 
 function openSummary(isVictory) {
   state.phase = 'summary';
   if (state.score > saveData.records.highScore) saveData.records.highScore = state.score;
   if (state.wave > saveData.records.bestWave) saveData.records.bestWave = state.wave;
-  if (!isVictory) clearCheckpoint();
-  writeSave(saveData);
+  if (isVictory) saveCheckpoint(); else clearCheckpoint();
 
   ui.sumHeading.textContent = isVictory ? '远征凯旋 · 制霸弹珠台！' : '机台停机 · 远征结算';
   ui.sumSub.textContent = isVictory
@@ -4438,6 +4853,14 @@ function openSummary(isVictory) {
     <div class="sum-card"><div class="sum-k">最高连击</div><div class="sum-v">×${state.maxCombo}</div></div>
     <div class="sum-card"><div class="sum-k">击碎砖块</div><div class="sum-v">${state.bricksBrokenTotal}</div></div>`;
 
+  const report = makeReport(isVictory);
+  document.getElementById('reportTitle').innerHTML = `${report.caption}<br>${report.build}<br>${report.metrics}`;
+  document.getElementById('report').innerHTML = `<p class="report-note">${report.notes.join(' ')}</p>
+    <div class="report-line"><span>来源与触发</span><span>有效伤害</span><span>占比</span></div>
+    ${report.rows.map(r => `<div class="report-line"><div>${r.name}${r.note ? `<small>${r.note}</small>` : ''}
+      <i style="width:${100 * r.share}%;background:${r.color}"></i></div><span>${r.amount}</span><span>${r.percent}</span></div>`).join('')}`;
+  document.getElementById('exportCard').onclick = () => exportReport(report);
+  document.getElementById('cardFallback').replaceChildren();
   const owned = Object.entries(state.relics);
   ui.sumBuildTag.textContent = `${getCabinet().name} · ${owned.length} 件遗物 · ${Object.keys(state.synergies).length} 项羁绊`;
   ui.sumRelicList.innerHTML = owned.length ? owned.map(([id, t]) => renderMiniTarotHtml(id, t)).join('') : '<div class="relic-empty">本局尚未装备遗物</div>';
@@ -4449,7 +4872,14 @@ function openSummary(isVictory) {
        <button type="button" class="brass-btn secondary" id="btnSumTitle">更换初始机台</button>`;
 
   const be = document.getElementById('btnGoEndless');
-  if (be) be.addEventListener('click', () => { state.endless = true; state.wave = 11; state.hearts = Math.min(state.maxHearts, state.hearts + 1); setOverlay('ovSummary', false); saveCheckpoint(); openDraft(120); });
+  if (be) be.addEventListener('click', () => {
+    if (state.phase !== 'summary' || state.endless) return;
+    state.endless = true; state.wave = 11;
+    state.hearts = Math.min(state.maxHearts, state.hearts + 1);
+    state.popups = [];
+    setOverlay('ovSummary', false);
+    enterIntermission();
+  });
   const br = document.getElementById('btnSumRestart');
   if (br) br.addEventListener('click', () => { setOverlay('ovSummary', false); startNewRun(state.cabinetId); });
   const bt = document.getElementById('btnSumTitle');
@@ -4460,7 +4890,7 @@ function openSummary(isVictory) {
 
 function renderMiniTarotHtml(id, tier) {
   const r = RELIC_MAP[id];
-  const roman = ['I', 'II', 'III'][Math.min(2, tier - 1)];
+  const roman = ['I', 'II', '✦'][Math.min(2, tier - 1)];
   return `
     <div class="mini-tarot" data-school="${r.school}" data-rid="${id}">
       <div class="mini-tarot-top"><span>${roman}</span><span class="mini-tarot-stars">${'★'.repeat(tier)}</span></div>
@@ -4505,6 +4935,8 @@ function updateHud() {
 function updateSidebar() {
   const owned = Object.entries(state.relics);
   ui.relicCount.textContent = `${owned.length} 件`;
+  const evolutions = Object.keys(state.evolved).map(k => EVOLUTIONS[k].name);
+  ui.relicDetail.textContent = evolutions.length ? '✦ 已进化 · ' + evolutions.join('、') + '。点选遗物查看详情。' : '点选遗物查看星级效果与终极进化。';
   ui.relicList.classList.toggle('single-card', owned.length <= 1);
 
   if (owned.length === 0) {
@@ -4514,7 +4946,7 @@ function updateSidebar() {
     ui.relicList.querySelectorAll('.mini-tarot').forEach(el => {
       const show = () => {
         const id = el.dataset.rid, r = RELIC_MAP[id], t = getRelicTier(id);
-        ui.relicDetail.innerHTML = `<strong>${r.name} ${'★'.repeat(t)}（${SCHOOL_META[r.school].name}）</strong><br>${r.desc(t)}`;
+        ui.relicDetail.innerHTML = `<strong>${r.name} ${'★'.repeat(t)}（${SCHOOL_META[r.school].name}）</strong><br>${r.desc(t)}<br>${evolutionText(r, t)}`;
       };
       el.addEventListener('mouseenter', show); el.addEventListener('click', show);
     });
@@ -4536,7 +4968,14 @@ function updateSidebar() {
 /* ============================================================================
    11. TITLE, CODEX, SETTINGS & EVENTS
    ============================================================================ */
-const setOverlay = (id, open) => ui[id].classList.toggle('open', open);
+const setOverlay = (id, open) => {
+  ui[id].classList.toggle('open', open);
+  const panels = [...document.querySelectorAll('.overlay.open')];
+  const top = panels.at(-1);
+  document.querySelector('.cabinet-outer').inert = !!top;
+  for (const panel of panels) panel.inert = panel !== top;
+  if (open) ui[id].querySelector('.modal').scrollTop = 0;
+};
 
 function openTitle() {
   state.phase = 'title';
@@ -4558,7 +4997,8 @@ function openTitle() {
   if (saveData.checkpoint) {
     ui.btnResumeRun.style.display = 'inline-flex';
     const dName = (DIFFICULTIES[saveData.checkpoint.difficulty] || DIFFICULTIES.normal).name;
-    ui.btnResumeRun.textContent = `继续上次进度（${dName} · 第 ${saveData.checkpoint.wave} 波）`;
+    const stage = { event: '奇遇', draft: '酒馆', summary: '凯旋结算' }[saveData.checkpoint.stage];
+    ui.btnResumeRun.textContent = `继续上次进度（${dName} · 第 ${saveData.checkpoint.wave} 波${stage ? ' · ' + stage : ''}）`;
   } else ui.btnResumeRun.style.display = 'none';
 
   const r = saveData.records;
@@ -4580,12 +5020,13 @@ function startNewRun(cabId) {
   state.hearts = Math.max(1, Math.min(state.maxHearts, cab.hearts + diff.heartMod));
   state.combo = 0; state.maxCombo = 0;
   state.bricksBrokenTotal = 0; state.bossesDefeated = 0; state.widthUpgrades = 0;
+  state.popups = []; state.journal = newJournal(); state.offer = state.boon = null;
   state.relics = {}; state.synergies = {};
   saveData.records.totalRuns++;
   setOverlay('ovTitle', false); setOverlay('ovPause', false);
   buildWave(1); updateSidebar(); updateHud(); render();
   // Always let the player draft 1 opening starter relic before Wave 1 starts!
-  openDraft(0, true);
+  openDraft(true);
 }
 
 function resumeCheckpoint() {
@@ -4596,11 +5037,18 @@ function resumeCheckpoint() {
   Object.assign(state, {
     cabinetId: cp.cabinetId || 'brass', difficulty: selectedDifficulty, wave: cp.wave || 1, endless: !!cp.endless,
     score: cp.score || 0, gold: cp.gold || 0, hearts: cp.hearts || 3, maxHearts: cp.maxHearts || 4,
-    combo: 0, maxCombo: cp.maxCombo || 0, bricksBrokenTotal: cp.bricksBrokenTotal || 0,
+    combo: cp.combo || 0, maxCombo: cp.maxCombo || 0, bricksBrokenTotal: cp.bricksBrokenTotal || 0,
     bossesDefeated: cp.bossesDefeated || 0, widthUpgrades: cp.widthUpgrades || 0,
-    relics: Object.assign({}, cp.relics || {}), synergies: Object.assign({}, cp.synergies || {}),
+    relics: Object.assign({}, cp.relics || {}), synergies: {},
+    isStarterDraft: false, offer: cp.offer || null, boon: cp.boon || null,
+    journal: cp.journal ? JSON.parse(JSON.stringify(cp.journal)) : newJournal(true),
   });
+  state.popups = [];
+  checkSynergyUnlocks(false);
   setOverlay('ovTitle', false); state.phase = 'playing'; buildWave(state.wave); updateSidebar(); updateHud();
+  if (cp.stage === 'event') openEvent();
+  else if (cp.stage === 'draft') openDraft(false, cp);
+  else if (cp.stage === 'summary') openSummary(true);
 }
 
 let phaseBeforeModal = 'title';
@@ -4610,7 +5058,7 @@ function openCodex() {
   const total = RELICS.length + SYNERGIES.length;
   ui.codexSub.textContent = `已解锁 ${saveData.discovered.length} / ${total} 件典藏（16 件流派遗物 + 4 项双系黄金羁绊）`;
   const all = [
-    ...RELICS.map(r => ({ id: r.id, name: r.name, art: r.art, text: r.desc(1), tag: SCHOOL_META[r.school].name })),
+    ...RELICS.map(r => ({ id: r.id, name: r.name, art: r.art, text: r.desc(1) + ' 同系任一满星 · ' + EVOLUTIONS[r.school].name + '｜' + EVOLUTIONS[r.school].text, tag: SCHOOL_META[r.school].name })),
     ...SYNERGIES.map(s => ({ id: s.id, name: s.name, art: s.art, text: s.desc, tag: `黄金羁绊 · ${s.reqLabel}` })),
   ];
   ui.codexGrid.innerHTML = all.map(it => {
@@ -4663,12 +5111,12 @@ ui.btnMobileDash.addEventListener('click', () => triggerDash());
 
 // 全屏选台、选牌和暂停等面板会盖住机台顶栏。
 const lobbyLink = document.querySelector('.lobby-back');
-for (const panel of [ui.ovTitle, ui.ovDraft, ui.ovPause, ui.ovSummary]) {
+for (const panel of [ui.ovTitle, ui.ovDraft, ui.ovEvent, ui.ovPause, ui.ovSummary]) {
   panel.querySelector('.modal').prepend(lobbyLink.cloneNode(true));
 }
 document.addEventListener('click', e => {
   const link = e.target.closest('.lobby-back');
-  if (!link || !['playing', 'paused', 'draft'].includes(state.phase)) return;
+  if (!link || !['playing', 'paused', 'draft', 'event'].includes(state.phase)) return;
   if (state.phase === 'playing') togglePause();
   const cp = saveData.checkpoint;
   let saved = false;
@@ -4682,7 +5130,11 @@ document.addEventListener('click', e => {
   }
 });
 window.addEventListener('keydown', e => {
-  if (e.target.closest?.('.lobby-back')) return;
+  if (e.target.closest?.('.lobby-back') || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.repeat && !['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code)) {
+    if (['Enter', 'Space'].includes(e.code)) e.preventDefault();
+    return;
+  }
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
   if (state.phase === 'playing') {
@@ -4690,6 +5142,9 @@ window.addEventListener('keydown', e => {
     else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { e.preventDefault(); triggerDash(); }
     else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
     else if (e.code === 'KeyR') startNewRun(state.cabinetId);
+  } else if (state.phase === 'event') {
+    if (e.code === 'KeyE') resolveEvent(true);
+    else if (e.code === 'Escape') resolveEvent(false);
   } else if (state.phase === 'draft') {
     if (e.key === '1') pickDraftRelic(0); else if (e.key === '2') pickDraftRelic(1); else if (e.key === '3') pickDraftRelic(2);
     else if (e.code === 'KeyR' && !ui.btnReroll.disabled) ui.btnReroll.click();
@@ -4729,14 +5184,17 @@ ui.btnRestartRun.addEventListener('click', () => { setOverlay('ovPause', false);
 ui.btnBgm.addEventListener('click', () => cycleBgm());
 ui.btnMute.addEventListener('click', () => { saveData.settings.sound = !saveData.settings.sound; sfx.muted = !saveData.settings.sound; writeSave(saveData); syncSettingToggles(); });
 
+ui.acceptDeal.addEventListener('click', () => resolveEvent(true));
+ui.skipDeal.addEventListener('click', () => resolveEvent(false));
 ui.btnReroll.addEventListener('click', () => {
+  if (state.phase !== 'draft' || !state.draftOptions.length) return;
   const c = state.isStarterDraft ? (state.rerollsThisWave === 0 ? 0 : 30 * state.rerollsThisWave) : (40 + state.rerollsThisWave * 20);
   if (state.gold < c) return;
   state.gold -= c; state.rerollsThisWave++; sfx.coin(); rollDraftOptions(state.isStarterDraft); renderDraftModal(); updateHud();
 });
-ui.btnBuyHeart.addEventListener('click', () => { if (state.gold < 80 || state.hearts >= state.maxHearts) return; state.gold -= 80; state.hearts++; sfx.pickRelic(); renderDraftModal(); updateHud(); });
-ui.btnBuyWidth.addEventListener('click', () => { const c = 70 + state.widthUpgrades * 35; if (state.gold < c || state.widthUpgrades >= 4) return; state.gold -= c; state.widthUpgrades++; sfx.pickRelic(); renderDraftModal(); updateHud(); });
-ui.btnSkipDraft.addEventListener('click', () => { state.gold += state.isStarterDraft ? 60 : 50; sfx.coin(); finishDraft(); });
+ui.btnBuyHeart.addEventListener('click', () => { if (state.phase !== 'draft') return; if (state.gold < 80 || state.hearts >= state.maxHearts) return; state.gold -= 80; state.hearts++; sfx.pickRelic(); renderDraftModal(); updateHud(); });
+ui.btnBuyWidth.addEventListener('click', () => { if (state.phase !== 'draft') return; const c = 70 + state.widthUpgrades * 35; if (state.gold < c || state.widthUpgrades >= 4) return; state.gold -= c; state.widthUpgrades++; sfx.pickRelic(); renderDraftModal(); updateHud(); });
+ui.btnSkipDraft.addEventListener('click', () => { if (state.phase !== 'draft') return; state.gold += state.isStarterDraft ? 60 : 50; sfx.coin(); finishDraft(); });
 
 ui.setQuality.addEventListener('click', e => { const b = e.target.closest('.seg-opt'); if (!b) return; saveData.settings.quality = b.dataset.val; writeSave(saveData); syncSettingToggles(); buildStaticTable(); render(); });
 ui.setShake.addEventListener('click', e => { const b = e.target.closest('.seg-opt'); if (!b) return; saveData.settings.shake = b.dataset.val === 'on'; writeSave(saveData); syncSettingToggles(); });

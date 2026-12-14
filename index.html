@@ -596,12 +596,44 @@ function createLobbyRecords(getStorage) {
   ];
   const synergies = ['syn_plasma', 'syn_meteor', 'syn_railgun', 'syn_pinball'];
   const codex = [...relics, ...synergies];
-  const checkpoint = exact({
+  const baseCheckpoint = {
     cabinetId: oneOf('brass', 'forge', 'tesla'), difficulty: oneOf('normal', 'hard', 'nightmare'),
     wave: int(1), endless: bool, score: count, gold: count, hearts: int(1, 4), maxHearts: int(2, 4),
     maxCombo: count, bricksBrokenTotal: count, bossesDefeated: count, widthUpgrades: int(0, 4),
     relics: subset(mapOf(relics, int(1, 3))), synergies: subset(mapOf(synergies, oneOf(true))),
+  };
+  // P1 断点没有统计和待选项。P2 作为一组完整字段校验，进化只由遗物星级推导。
+  const measure = n => Number.isFinite(n) && n >= 0 && n <= Number.MAX_SAFE_INTEGER;
+  const damageKeys = ['ball', 'bomb', ...codex, 'evo_pyro', 'evo_volt', 'evo_prism', 'evo_kinetic'];
+  const journal = exact({
+    partial: bool, seconds: measure, damage: subset(mapOf(damageKeys, measure)),
+    uses: subset(mapOf(['gold_magnet', 'prism_bounce', 'auto_flippers', 'thruster_slam', 'em_shield'], count)),
   });
+  const currentCheckpoint = exact({
+    ...baseCheckpoint, journal, combo: count, stage: oneOf('playing', 'draft', 'event', 'summary'),
+    offer: oneOf(null, 'guard', 'wager', ...relics), boon: oneOf(null, 'guard', 'wager'),
+    rolls: count, cards: unique(oneOf(...relics), 3),
+  });
+  function checkpoint(c) {
+    if (exact(baseCheckpoint)(c)) return true;
+    if (!currentCheckpoint(c) || c.combo > c.maxCombo) return false;
+    if (c.boon && c.wave === 1) return false;
+    const evolved = ['pyro', 'volt', 'prism', 'kinetic'].filter((_, i) =>
+      relics.slice(i * 4, i * 4 + 4).some(id => c.relics[id] === 3));
+    const sources = new Set(['ball', 'bomb', ...Object.keys(c.relics), ...Object.keys(c.synergies),
+      ...evolved.map(k => 'evo_' + k)]);
+    if (!Object.keys(c.journal.damage).every(k => sources.has(k)) ||
+      !Object.keys(c.journal.uses).every(k => Object.hasOwn(c.relics, k))) return false;
+    if (c.stage !== 'playing' && c.wave === 1) return false;
+    if (c.stage === 'summary' && (c.wave !== 10 || c.boon)) return false;
+    if (c.stage === 'event') {
+      if (!c.offer || c.boon) return false;
+      if (relics.includes(c.offer) && ![1, 2].includes(c.relics[c.offer])) return false;
+    } else if (c.offer !== null) return false;
+    if (c.stage !== 'draft') return !c.cards.length && !c.rolls;
+    const available = relics.filter(id => c.relics[id] !== 3);
+    return c.cards.length === Math.min(3, available.length) && c.cards.every(id => available.includes(id));
+  }
   const brick = exact({
     settings: exact({
       quality: oneOf('high', 'smooth'), shake: bool, sound: bool, showFps: bool,
@@ -711,7 +743,8 @@ function describe(id, saves) {
   }
   return {
     stats: [['最高波次', save.records.bestWave], ['图鉴', save.discovered.length + '/' + records.codexSize]],
-    resume: save.checkpoint ? '可续第 ' + save.checkpoint.wave + ' 波' : '',
+    resume: save.checkpoint ? (save.checkpoint.stage === 'summary' ? '可续通关结算' :
+      '可续第 ' + save.checkpoint.wave + ' 波' + ({ event: ' · 奇遇', draft: ' · 酒馆' }[save.checkpoint.stage] || '')) : '',
     anchor: save.checkpoint ? '#resume' : '',
   };
 }
