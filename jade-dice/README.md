@@ -40,5 +40,6 @@
 ## 存档、卡面与测试
 
 - `jade_dice_rogue_save_v1` 记录当前手、五骰面、茶坊、随机状态、图鉴、最高分、最佳单手、通关次数、每日纪录和偏好。落子时先保存结算结果，刷新页面不会重复领赏。主题使用 `wingel_game_lobby_theme`。浏览器可能隔离不同 `file:` 文档的存储，跨文件汇总和备份请使用同源 HTTP。
-- 16 张卡面内置 SVG。将与 `charms` 列表首字段同名的图片放到 `assets/charms/`，重新打开页面即可。优先使用 `.webp`，其次 `.jpg`，例如 `assets/charms/porcelain_koi.webp`。缺图或解码失败会继续显示内置图案。
+- 随游戏附带 16 张宋风工笔水彩鎏金玉佩卡面，均为 384×384 的 WebP 图片，位于 [assets/charms/](assets/charms/)。玉佩托盘、茶坊和图鉴共用这些插画。复制游戏时请保留整个目录。
+- 如需更换插画，按 `charms` 列表首字段命名，例如 `assets/charms/porcelain_koi.webp`。页面先尝试同名 `.webp`，再尝试 `.jpg`。文件缺失或解码失败时会显示对应的内联 SVG，单独打开 HTML 仍可游玩。
 - 仓库根目录运行 `node --test tests/*.test.mjs` 可验证游戏规则和客厅备份兼容性。测试只用 Node 内置模块和内存存储。

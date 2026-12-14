@@ -354,9 +354,11 @@ main{display:grid;grid-template-columns:29% minmax(0,1fr);gap:26px;height:clamp(
 .socket{background:linear-gradient(120deg,#765738a6,#67442d73);border:1px solid #6d492e90;border-bottom-color:#e5bc8c;border-radius:10px;width:17%;max-width:112px;height:100%;display:grid;place-items:center;box-shadow:inset 1px 3px 7px #472c2087;padding:0}
 .socket>svg{width:54%;max-height:75%;opacity:.52}
 .charm{width:100%;height:100%;padding:2px;background:linear-gradient(150deg,#fff9df,#e6e8cb);color:#2a5545;border-radius:8px;border:2px solid #cea867;box-shadow:inset 0 0 0 2px #fff8e6,0 3px 4px #4c361c73;display:flex;flex-direction:column;gap:0;justify-content:center;align-items:center;font:700 15px var(--serif);overflow:hidden}
-.art{height:72%;width:100%;display:grid;place-items:center;position:relative}
-.art svg,.art img{position:absolute;width:100%;height:100%;object-fit:contain}
-.charm.gilt{background:linear-gradient(140deg,#ffffe8,#f4ce78);border-color:#e7aa2c}
+.art{position:relative;aspect-ratio:1;flex:none;background:#faf6ee;border:1px solid #d9c39a;border-radius:12px;box-shadow:0 2px 4px #6b492011}
+.art svg,.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:inherit}
+.charm .art{height:75%;max-width:100%;border-radius:6px}
+.charm.gilt{background:linear-gradient(140deg,#ffffe8,#f4ce78);border-color:#e7aa2c;box-shadow:inset 0 0 0 2px #fff3bb,0 0 10px #ffdf86cc,0 3px 4px #4c361c73}
+.charm.gilt::after{content:"金";position:absolute;left:2px;top:2px;padding:2px 3px;color:#6a3a0d;background:linear-gradient(#ffec9e,#e6ad40);border:1px solid #c78a2a;border-radius:5px;font:700 13px/1 var(--serif);box-shadow:0 1px 2px #72511e42}
 .tray{padding:15px;border-radius:27px}
 .felt{height:100%;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:4px;padding:5px 10px;border:2px solid #785637;box-shadow:inset 0 6px 18px #63412951,inset 0 0 0 6px #e7dccc,inset 0 0 0 7px #b99a6566,0 2px 2px #f3daa8;background:radial-gradient(ellipse,#f7f2e8,#efe8da 72%,#e7dcc9);border-radius:16px;color:#534a38}
 .felt small{color:#756549}
@@ -414,7 +416,8 @@ hr{width:100%;border:0;border-top:1px solid var(--line);margin:1px 0}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .panel{border:1px solid var(--line);padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--white) 67%,transparent)}
-.panel .art{height:86px}
+.panel .art{width:min(156px,100%);margin-inline:auto}
+.codex .art{width:min(96px,100%)}
 .panel small{display:block;margin-top:3px}
 .faces{display:grid;grid-template-columns:auto repeat(6,minmax(0,1fr));gap:5px;align-items:center;text-align:center}
 .faces b{border-radius:8px;padding:8px;background:var(--wash)}
@@ -426,7 +429,7 @@ td,th{padding:6px 0;border-bottom:1px solid var(--line)}
 .shelf{margin:12px 0 14px}
 .shelf .panel{display:flex;align-items:center;gap:10px;flex-direction:column;justify-content:space-between;padding:10px 14px}
 .shelf .row{width:100%}
-.shelf .art{width:35%;height:105px;flex-shrink:0}
+.shelf .art{width:35%}
 .shelf button{width:100%}
 .work button{display:flex;justify-content:space-between;gap:4px;padding:9px 14px;min-height:56px}
 .work button b{text-align:left}
@@ -467,7 +470,7 @@ td,th{padding:6px 0;border-bottom:1px solid var(--line)}
  .rack-label{display:none}
  .socket{width:20%}
  .shelf .row{display:grid;text-align:center;justify-items:center}
- .shelf .art{width:75%;height:85px}
+ .shelf .art{width:min(96px,95%)}
 }
 @media(max-width:760px){
  body{font-size:14px}
@@ -507,7 +510,7 @@ td,th{padding:6px 0;border-bottom:1px solid var(--line)}
  .rack-label b{font-size:16px;letter-spacing:0}
  .socket{max-width:76px}
  .charm{font-size:12px}
- .charm .prefix{display:none}
+ .charm.gilt::after{font-size:11px;padding:1px 2px;top:0;left:0}
  .tray{grid-area:tray;height:clamp(196px,25svh,265px);padding:9px;border-radius:18px}
  .felt{padding:3px;gap:2px;border-radius:11px}
  .hint,.hint button{font-size:12px;gap:2px;min-height:44px}
@@ -542,7 +545,7 @@ td,th{padding:6px 0;border-bottom:1px solid var(--line)}
  .shelf .panel{padding:6px 4px;gap:4px}
  .shelf h3{font-size:16px}
  .shelf small{font-size:12px}
- .shelf .art{height:70px}
+ .shelf .art{width:min(84px,100%)}
  .shelf button{font-size:13px;padding:5px}
  .work{gap:6px;grid-template-columns:1fr 1fr}
  .work button{padding:7px;font-size:13px}
@@ -804,7 +807,7 @@ function rack(){
  return `<div class="wood rack grain"><div class="rack-label"><b>玉佩</b>${r.items.length} / ${r.slots}</div>${list(r.slots,i=>{
   const c=r.items[i];
   if(!c)return '<div class="socket">'+pendant+'</div>';
-  const name='<span>'+(c.tier===2?'<span class="prefix">金·</span>':'')+charms[c.id][1]+'</span>';
+  const name='<span>'+charms[c.id][1]+'</span>';
   return `<div class="socket">${btn('item '+c.id,art(c.id)+name,'charm '+(c.tier===2?'gilt':''),false,itemName(c.id))}</div>`;
  }).join('')}</div>`;
 }
