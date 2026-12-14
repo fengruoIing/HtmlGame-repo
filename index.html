@@ -433,6 +433,28 @@ const COVERS = {
       <text x="11" y="38" font-size="20" font-weight="700" fill="#5e7869" font-family="serif">發</text>
     </g>
   </svg>`,
+  jade: `<svg viewBox="0 0 260 140" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="jadeMat" x2="0" y2="1"><stop stop-color="#e7ecdf"/><stop offset="1" stop-color="#a4baaa"/></linearGradient>
+      <linearGradient id="jadeTile" x2=".8" y2="1"><stop stop-color="#70aa8e"/><stop offset="1" stop-color="#225749"/></linearGradient>
+      <g id="jadeDie">
+        <rect width="48" height="51" y="2" rx="11" fill="#788872"/>
+        <rect width="48" height="48" rx="11" fill="#fffdf0" stroke="#d5d8bf"/>
+        <g fill="#bb8c44"><circle cx="13" cy="13" r="4.5"/><circle cx="35" cy="35" r="4.5"/></g>
+      </g>
+    </defs>
+    <rect width="260" height="140" fill="url(#jadeMat)"/>
+    <g transform="translate(61 11) rotate(-10 48 53)">
+      <rect width="80" height="108" rx="10" fill="url(#jadeTile)"/>
+      <rect x="4" y="4" width="72" height="100" rx="7" stroke="#e7d296" fill="none"/>
+      <text x="40" y="65" text-anchor="middle" font-family="KaiTi,serif" font-size="50" fill="#fff3c5">萬</text>
+    </g>
+    <g transform="translate(142 25) rotate(12 24 24)" fill="#bb8c44">
+      <use href="#jadeDie"/><circle cx="24" cy="24" r="4.5"/>
+      <circle cx="35" cy="13" r="4.5"/><circle cx="13" cy="35" r="4.5"/>
+    </g>
+    <use href="#jadeDie" transform="translate(111 71) rotate(-8 24 24)"/>
+  </svg>`,
   soon: `<svg viewBox="0 0 260 140" xmlns="http://www.w3.org/2000/svg">
     <rect width="260" height="140" fill="currentColor" opacity=".04"/>
     <g stroke="currentColor" opacity=".28" stroke-width="1.6" fill="none">
@@ -479,6 +501,17 @@ const GAMES = [
     cover: COVERS.brickrogue,
   },
   {
+    id: 'jade-dice',
+    title: '玉牌骰局 · Jade Dice Rogue',
+    category: 'solo',
+    tags: [{ text: '单机 · 骰子轻肉鸽' }, { text: '每日挑战 · 无尽雅集', warm: true }],
+    desc: '锁住玉骰，点亮条、筒、万。用茶坊刻玉和 16 件玉佩构筑流派，闯过八局双首领，收下一张雅集战报。',
+    route: '/jade-dice/',
+    href: 'jade-dice/index.html',
+    cta: '开启骰局 →',
+    cover: COVERS.jade,
+  },
+  {
     id: 'deskpark',
     title: '闲亭 · DeskPark',
     category: 'multi',
@@ -497,13 +530,14 @@ const countAll = document.getElementById('countAll');
 const themeName = document.getElementById('themeName');
 countAll.textContent = String(GAMES.length);
 
-// 仅处理本机这四个键。每个游戏的存档是不可拆分的整体，缺少整个键才表示跳过。
+// 仅处理白名单键。每个游戏的存档是不可拆分的整体，缺少整个键才表示跳过。
 function createLobbyRecords(getStorage) {
   const themeKey = 'wingel_game_lobby_theme';
   const games = {
     tetris: { key: 'tetris_modern_save_v1', name: '方块' },
     minesweeper: { key: 'minesweeper_deluxe_save_v1', name: '扫雷' },
     'brick-rogue': { key: 'brick_rogue_save_v1', name: '弹珠台' },
+    'jade-dice': { key: 'jade_dice_rogue_save_v1', name: '玉牌骰局' },
   };
   const object = v => !!v && typeof v === 'object' && !Array.isArray(v);
   const bool = v => typeof v === 'boolean';
@@ -653,9 +687,46 @@ function createLobbyRecords(getStorage) {
       [...Object.keys(c.relics), ...Object.keys(c.synergies)].every(id => v.discovered.includes(id));
   }
 
+  // 与 jade-dice/index.html 保持一致，单文件离线入口共用同一份格式。
+  function validJade(v){
+   const int=(lo,hi=Number.MAX_SAFE_INTEGER)=>x=>Number.isSafeInteger(x)&&x>=lo&&x<=hi;
+   const count=int(0),bool=x=>typeof x==='boolean',pip=int(1,6),item=int(0,15);
+   const obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+   const exact=s=>x=>obj(x)&&Object.keys(x).length===Object.keys(s).length&&
+    Object.keys(s).every(k=>Object.hasOwn(x,k)&&s[k](x[k]));
+   const array=(n,f,min=n)=>x=>Array.isArray(x)&&x.length<=n&&x.length>=min&&x.every(f);
+   const unique=(n,f)=>x=>array(n,f,0)(x)&&new Set(x).size===x.length;
+   const day=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+   const half=x=>count(x*2)&&typeof x==='number';
+   const checkpoint=exact({
+    phase:x=>['play','shop','win'].includes(x),date:x=>x===''||day(x),seed:int(0,4294967295),
+    round:int(1,80),total:count,best:count,gold:count,slots:int(4,5),rolls:int(3,6),
+    items:array(5,exact({id:item,tier:int(1,2)}),0),faces:array(5,array(6,exact({v:pip,g:bool}))),
+    tiles:array(3,bool),levels:array(9,int(1,4)),permanent:half,lotus:x=>half(x)&&x<=15,
+    stock:array(3,int(-1,15),0),offers:unique(2,int(0,8)),refresh:int(2,5),income:array(7,count,0),
+    boss:unique(2,int(0,5)),score:count,left:int(0,4),rerolls:int(0,8),cups:int(0,2),rain:int(0,2),
+    kiln:int(0,3),bounties:unique(3,int(6,8)),dice:array(5,exact({face:int(0,5),v:pip,lock:bool})),
+    used:int(0,8),boost:int(0,15),brush:bool,echo:bool,edits:unique(4,int(8,11))
+   });
+   if(!exact({highScore:count,bestHand:count,wins:count,discovered:unique(16,item),
+    daily:x=>obj(x)&&Object.keys(x).every(k=>day(k)&&count(x[k])),
+    settings:exact({sound:bool,music:int(0,2),speed:int(1,2),rich:bool,taught:bool}),
+    checkpoint:x=>x===null||checkpoint(x)})(v))return false;
+   const r=v.checkpoint;
+   if(!r)return true;
+   const ids=r.items.map(c=>c.id),stock=r.stock.filter(i=>i!==-1);
+   return unique(r.slots,item)(ids)&&ids.every(id=>v.discovered.includes(id))&&
+    unique(3,item)(stock)&&stock.every(id=>!ids.includes(id))&&r.offers.every(i=>r.levels[i]<4)&&
+    r.boss.length===(r.round===4?1:r.round===8?2:0)&&(!r.boss.includes(0)||r.dice.filter(d=>d.lock).length<=2)&&
+    (r.phase==='play'?r.left>0&&r.income.length===0:r.income.length===7)&&
+    (r.phase==='shop'?r.stock.length===3:r.stock.length===0)&&
+    (r.phase!=='win'||r.round===8)&&r.score<=r.total&&r.total<=v.highScore&&r.best<=v.bestHand;
+  }
+
   const checks = {
     [themeKey]: theme, [games.tetris.key]: tetris, [games.minesweeper.key]: minesweeper,
     [games['brick-rogue'].key]: brickRogue,
+    [games['jade-dice'].key]: validJade,
   };
   const names = { [themeKey]: '主题' };
   for (const game of Object.values(games)) names[game.key] = game.name;
@@ -731,6 +802,10 @@ function describe(id, saves) {
   if (!game) return null;
   const save = saves[game.key];
   if (!save) return null;
+  if (id === 'jade-dice') return {
+    stats: [['最高分', save.highScore.toLocaleString()], ['图鉴', save.discovered.length + '/16']],
+    resume: save.checkpoint ? '可续第 ' + save.checkpoint.round + ' 局' : '',
+  };
   if (id === 'tetris') return {
     stats: [['最高分', save.highScore.toLocaleString()], ['最高连击', save.maxCombo]],
   };

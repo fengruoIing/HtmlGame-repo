@@ -73,7 +73,34 @@ test('full saves round-trip without accessing unrelated keys', () => {
   const target = fixture();
   target.records.prepare(JSON.stringify(data)).restore();
   for (const k of Object.keys(saves)) assert.equal(target.local.get(k), local.get(k));
-  assert.deepEqual(new Set(touched), new Set(Object.keys(saves)));
+  assert.deepEqual(new Set(touched), new Set([...Object.keys(saves), 'jade_dice_rogue_save_v1']));
+});
+
+test('five-key backup and pre-Jade four-key restore preserve the active expedition', () => {
+  const game = readFileSync(new URL('../jade-dice/index.html', import.meta.url), 'utf8');
+  const engine = game.split('<script id="engine">')[1].split('</script>')[0];
+  const jade = runInNewContext(engine + '\n({...profile(), checkpoint:begin("2026-10-01")})');
+  const key = 'jade_dice_rogue_save_v1';
+  const { records, local } = fixture();
+  const all = { ...saves, [key]: jade };
+  records.prepare(pack(all)).restore();
+  assert.equal(JSON.stringify(records.backup().data.saves), JSON.stringify(all));
+  const before = local.get(key);
+  records.prepare(pack({ ...saves, [theme]: 'dusk' })).restore();
+  assert.equal(local.get(theme), 'dusk');
+  assert.equal(local.get(key), before);
+  for (const mutate of [
+    j => j.checkpoint.faces[3][2].v = 7, j => j.checkpoint.dice.pop(),
+    j => j.checkpoint.boss = [1, 2], j => j.checkpoint.seed = -1,
+    j => j.checkpoint.items = [{ id: 3, tier: 1 }], j => j.daily.invalid = 100,
+    j => j.checkpoint.levels[0] = 5, j => j.settings.speed = 3,
+  ]) {
+    const invalid = structuredClone(jade);
+    mutate(invalid);
+    assert.throws(() => records.prepare(pack({ ...saves, [key]: invalid })));
+    assert.equal(local.get(theme), 'dusk');
+    assert.equal(local.get(key), before);
+  }
 });
 
 test('empty, partially corrupt and denied storage', () => {
