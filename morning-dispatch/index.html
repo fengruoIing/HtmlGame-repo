@@ -54,7 +54,8 @@ small{font-size:11px;color:var(--soft);font-weight:500}
 #plate b{font:600 20px Georgia,'SimSun',serif;letter-spacing:4px}
 #plate small, .kicker{font:11px/1.8 Consolas,monospace;letter-spacing:2px;text-transform:uppercase;color:var(--soft)}
 #ticker{top:calc(5.5% + 60px);right:3%;padding:5px 12px;color:var(--alert);font-size:13px;pointer-events:none}
-#fps{position:fixed;left:3%;top:calc(5% + 90px);font:12px monospace}
+#fps{position:fixed;left:3%;top:calc(5% + 90px);width:8ch;font:12px monospace;pointer-events:none}
+#quality{font-size:13px;color:var(--accent)}
 dialog{color:inherit;padding:22px;width:560px;max-height:90dvh;max-width:94vw;overscroll-behavior:contain}
 dialog::backdrop{background:#18282342;backdrop-filter:blur(3px)}
 dialog header{position:static;display:flex;justify-content:space-between}
@@ -71,7 +72,7 @@ p{color:var(--soft);margin-top:9px;line-height:1.65}
 .list button:disabled{opacity:.75;background:transparent}
 .footer{position:sticky;bottom:-22px;margin:14px -8px -22px;padding:8px 8px 18px;background:var(--glass)}
 @media(min-width:1200px) and (orientation:landscape){
- #notice{bottom:auto;top:7.5%;left:calc(50% - 92px);max-width:calc(100% - 950px);font-size:12px;padding:6px 9px}
+ #notice{bottom:auto;top:7.5%;left:calc(50% - 115px);max-width:calc(94% - 948px);font-size:12px;padding:6px 9px}
 }
 @media(max-width:1080px){
  #tools span,#dock span,.sep{display:none}
@@ -125,7 +126,7 @@ p{color:var(--soft);margin-top:9px;line-height:1.65}
  dialog{padding:16px}
 }
 @media(orientation:landscape){#mobileCash{display:none}}
-@media(max-width:340px){#tools,#dock{overflow:auto;justify-content:flex-start}}
+@media(max-width:380px){#tools,#dock{overflow:auto;justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -144,6 +145,7 @@ p{color:var(--soft);margin-top:9px;line-height:1.65}
  <button id="mode" data-i="mode" title="切换模式"><span></span></button>
  <i class="sep"></i>
  <button id="theme" data-i="sun" title="切换主题"></button>
+ <button id="quality" title="切换画质"></button>
  <button id="sound" title="音效"></button>
  <button id="music" data-i="music" title="配乐"></button>
  <button id="help" data-i="help" title="帮助与设置"></button>
@@ -331,6 +333,7 @@ function routePoint(g,t,s=t.s){
  const seg=t.path[i];
  return sample(g.arcs[seg.id],s-seg.start);
 }
+function mileage(t,alpha){return t.prev+(t.s-t.prev)*alpha}
 function body(g,t,s=t.s){
  const cars=[];
  for(let i=0;i<vehicles[t.type][1];i++){
@@ -884,10 +887,11 @@ if(!s){
  s=initial(0,0,0);
 }
 let paused=!!data.checkpoint,speed=1,clock={rest:0},last=0,dirty=true,popup='',endNotice=0,screen='',particles=[];
-const paper=document.createElement('canvas'),map=$('map'),ctx=map.getContext('2d'),bg=paper.getContext('2d');
+const paper=document.createElement('canvas'),map=$('map'),ctx=map.getContext('2d'),bg=paper.getContext('2d',{alpha:false});
 const board=document.createElement('canvas'),surface=board.getContext('2d');
-board.setAttribute('aria-hidden','true');map.before(board);
-let grain,boardKey='',lastHUD=-1,stillTick=-1;
+for(const layer of [paper,board]){layer.setAttribute('aria-hidden','true');map.before(layer)}
+const sprites=[];
+let grain,boardKey='',lastHUD=-1,poseAlpha=1;
 let W,H,dpr,scale,cx,cy,vertical,zoom=1,panX=0,panY=0,cycle=0;
 const palettes={
  sage:['#f4efe5','#fffaf0','#393b35','#777261','#c5d9d6','#91b6b4',['#6d9178','#62849e','#c66e5c','#c59a4b'],['#e9cebe','#e2d6b5','#d7d4c5','#c6d1ad']],
@@ -910,13 +914,13 @@ const waterways=[
  [[916,527],[1076,601],[925,799],[1185,1200]]
 ].map(curve=>curve.map(([x,y])=>point(x,y)));
 const waterline=waterways.flatMap(p=>Array.from({length:161},(_,i)=>bezier(p,i/160)));
-function pen(c,color,w=1,dash=[]){c.strokeStyle=color;c.lineWidth=w;c.setLineDash(dash);c.stroke();c.setLineDash([])}
+function pen(c,color,w=1,dash){c.strokeStyle=color;c.lineWidth=w;if(dash)c.setLineDash(dash);c.stroke();if(dash)c.setLineDash([])}
 function fill(c,color){c.fillStyle=color;c.fill()}
-function line(c,x,y,X,Y,color,w=1,dash=[]){c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);pen(c,color,w,dash)}
+function line(c,x,y,X,Y,color,w=1,dash){c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);pen(c,color,w,dash)}
 function rect(c,x,y,w,h,r,col,stroke,b=1){
  c.beginPath();c.roundRect(x,y,w,h,r);if(col)fill(c,col);if(stroke)pen(c,stroke,b);
 }
-function dot(c,x,y,r,col,stroke,b=1,dash=[]){
+function dot(c,x,y,r,col,stroke,b=1,dash){
  c.beginPath();c.arc(x,y,r,0,tau);if(col)fill(c,col);if(stroke)pen(c,stroke,b,dash);
 }
 function label(c,txt,x,y,size,color,align='left',mono=false,bold=false,halo=0){
@@ -930,7 +934,9 @@ function path(c,r){
  c.beginPath();c.moveTo(a.x/M,a.y/M);c.bezierCurveTo(b.x/M,b.y/M,d.x/M,d.y/M,e.x/M,e.y/M);
 }
 function layout(){
- W=innerWidth;H=innerHeight;dpr=Math.min(settings.fancy?2:1.35,devicePixelRatio||1);
+ W=innerWidth;H=innerHeight;
+ const budget=settings.fancy?8294400:4147200;
+ dpr=Math.min(settings.fancy?2:1.35,devicePixelRatio||1,Math.max(1,Math.sqrt(budget/(W*H))));
  vertical=H>=W;
  const available=vertical?Math.min(W/640,(H-290)/1190):Math.min(W/1240,H/(H<500?765:700));
  scale=Math.max(.43,available)*zoom;
@@ -938,7 +944,8 @@ function layout(){
  for(const c of [map,board,paper]){
   if(c.width!==Math.round(W*dpr))c.width=Math.round(W*dpr);
   if(c.height!==Math.round(H*dpr))c.height=Math.round(H*dpr);
-  c.style.width=W+'px';c.style.height=H+'px';
+  if(c.style.width!==W+'px')c.style.width=W+'px';
+  if(c.style.height!==H+'px')c.style.height=H+'px';
  }
  dirty=true;
 }
@@ -1135,8 +1142,45 @@ function station(c,n,entry=false){
  c.restore();
 }
 function atRail(c,p){c.translate(p.x/M,p.y/M);c.rotate(Math.atan2(p.dy,p.dx))}
-function train(c,t,alpha){
- const cars=body(s.g,t,t.prev+(t.s-t.prev)*alpha),freight=t.type==='freight';
+// 每列车独占一块小画布。画布原点对齐常见分数 DPR，内部仍以浮点坐标移动。
+// 预留 16px 后再平移整层，不必随每帧改样式。清空本层不会擦掉相邻车体。
+function sprite(index,x,y,radius){
+ let layer=sprites[index];
+ if(!layer){
+  const canvas=document.createElement('canvas');
+  canvas.setAttribute('aria-hidden','true');map.before(canvas);
+  layer=sprites[index]={canvas,c:canvas.getContext('2d')};
+ }
+ layer.t=null;
+ const {canvas,c}=layer,p=screenXY(x,y);
+ const hidden=p.x+radius<0||p.y+radius<0||p.x-radius>W||p.y-radius>H;
+ if(canvas.hidden!==hidden)canvas.hidden=hidden;
+ if(hidden)return null;
+ const side=8*Math.ceil((radius+16)/4),pixels=Math.ceil(side*dpr);
+ if(layer.side!==side||canvas.width!==pixels){
+  canvas.width=canvas.height=pixels;canvas.style.width=canvas.style.height=side+'px';
+  layer.side=side;layer.x=undefined;
+ }
+ if(layer.x===undefined||Math.abs(p.x-layer.x-side/2)>16||Math.abs(p.y-layer.y-side/2)>16){
+  layer.x=8*Math.round((p.x-side/2)/8);layer.y=8*Math.round((p.y-side/2)/8);
+  canvas.style.transform='translate3d('+layer.x+'px,'+layer.y+'px,0)';
+ }
+ c.resetTransform();c.clearRect(0,0,pixels,pixels);
+ c.scale(pixels/side,pixels/side);c.translate(-layer.x,-layer.y);world(c);
+ c.lineCap='round';c.lineJoin='round';
+ return c;
+}
+function train(index,t,alpha,refresh){
+ const distance=mileage(t,alpha),layer=sprites[index];
+ if(!refresh&&layer?.t===t&&layer.distance===distance)return;
+ const unit=clamp(1/scale,.88,1.55),number=has(s,3)||t.type==='vip';
+ // 按弧长上界保留前后车厢、头灯、直立标记和车次的空间。
+ const mid=routePoint(s.g,t,distance-t.len/2);
+ const radius=scale*(t.len*s.g.stretch/(2*M)+Math.max(27,(number?46:30)*unit))+2;
+ const c=sprite(index,mid.x/M,mid.y/M,radius);
+ sprites[index].t=t;sprites[index].distance=distance;
+ if(!c)return;
+ const cars=body(s.g,t,distance),freight=t.type==='freight';
  const i=+t.dest.slice(1),col=colors[i%4],paint=t.type==='vip'?'#e6b45b':col;
  for(let k=cars.length-1;k>=0;k--){
   const a=cars[k];
@@ -1165,14 +1209,14 @@ function train(c,t,alpha){
   }
   c.restore();
  }
- const head=cars[0],x=head.x/M,y=head.y/M,unit=clamp(1/scale,.88,1.55);
+ const head=cars[0],x=head.x/M,y=head.y/M;
  c.save();c.translate(x,y);if(vertical)c.rotate(Math.PI/2);c.scale(unit,unit);
  line(c,0,-6,0,-15,ink,1);
  shape(c,i,.7,-18.5,7.8,'#18252b45');shape(c,i,0,-20,7,col,'#fff',1.25);
- if(has(s,3)||t.type==='vip')label(c,t.type==='vip'?'VIP':'#'+t.id,11,-20,11,ink,'left',true,true,3);
+ if(number)label(c,t.type==='vip'?'VIP':'#'+t.id,11,-20,11,ink,'left',true,true,3);
  c.restore();
  if(settings.fancy&&t.v>0&&t.v<vehicles[t.type][2]*.73&&particles.length<32&&cycle%4===0&&!paused)
-  particles.push({x:x-7,y:y+4,born:s.time});
+  particles.push({id:t.id,x:x-7,y:y+4,born:s.time});
 }
 const signalOffsets=[[-53,-22],[-44,35],[-31,-57],[-51,-26],[-52,28],[-48,36],[-55,-22],[52,28],[49,-27],[-49,-25],[52,-28]];
 // 缩小时先为道岔预留点击区域，再在附近为每盏灯寻找独立的 44px 方形热区。
@@ -1237,10 +1281,10 @@ function approach(c,a){
   const p=sample(a,i*Math.min(a.L*.85,155)/22);c.lineTo(p.x/M,p.y/M);
  }
 }
-// 地形纸张离屏缓存。道岔、车站和灯位仅在其显示状态变化时重合成，逐帧只清动态层。
+// 地形纸张常驻底层。道岔、车站和灯位只在显示状态变化时重画，压岔时移到车顶层。
 function drawBoard(key,danger){
  boardKey=key;
- const c=surface;c.setTransform(1,0,0,1,0,0);c.drawImage(paper,0,0);view(c);
+ const c=surface;c.resetTransform();c.clearRect(0,0,board.width,board.height);view(c);
  c.save();world(c);
  for(const id of s.g.junctions){
   const j=s.junctions[id],n=s.g.nodes[id],a=s.g.arcs[n.out[j.activeBranch]];
@@ -1264,13 +1308,13 @@ function drawBoard(key,danger){
    if(e.kind===2&&s.time>=e.start){const p=sample(s.g.arcs[r.id],r.L/2);label(c,'×',p.x/M,p.y/M,30,'#ce6229','center',false,true,4)}
   }
  }
- for(const id of s.g.junctions)device(c,id,danger.has(id));
+ for(const id of s.g.junctions)if(!s.junctions[id].occupants.length)device(c,id,danger.has(id));
  c.restore();
  for(const id of s.g.entries)station(c,s.g.nodes[id],true);
  for(const id of s.g.stations)station(c,s.g.nodes[id]);
 }
 const danger=new Set();
-function render(alpha=1){
+function render(alpha=poseAlpha){
  danger.clear();
  for(const key in s.warnings)if(s.warnings[key].visible){
   for(const id of key.split('/')){
@@ -1289,29 +1333,48 @@ function render(alpha=1){
  const refresh=dirty||key!==boardKey;
  if(dirty)backdrop();
  if(refresh)drawBoard(key,danger);
- const c=ctx;view(c);c.clearRect(0,0,W,H);cycle++;
- c.save();world(c);
- for(const t of s.trains)train(c,t,alpha);
+ cycle++;
+ for(let i=0;i<s.trains.length;i++)train(i,s.trains[i],alpha,refresh);
+ let count=s.trains.length;
  for(const key in s.warnings)if(s.warnings[key].visible){
   const [a,b]=key.split('/').map(id=>s.trains.find(t=>t.id===+id));
   if(!a||!b)continue;
-  const A=routePoint(s.g,a),B=routePoint(s.g,b);
-  line(c,A.x/M,A.y/M,B.x/M,B.y/M,'#e19a21',3,[6,6]);
+  const A=routePoint(s.g,a,mileage(a,alpha)),B=routePoint(s.g,b,mileage(b,alpha));
+  const radius=scale*(Math.max(Math.abs(A.x-B.x),Math.abs(A.y-B.y))/(2*M)+2)+2;
+  const c=sprite(count++,(A.x+B.x)/(2*M),(A.y+B.y)/(2*M),Math.ceil(radius/32)*32);
+  if(c)line(c,A.x/M,A.y/M,B.x/M,B.y/M,'#e19a21',3,[6,6]);
  }
+ if(particles.length){
+  particles=particles.filter(p=>s.time-p.born<.55);
+  const clouds=new Map();
+  for(const p of particles){
+   if(!clouds.has(p.id))clouds.set(p.id,sprite(count++,p.x,p.y,scale*48+2));
+   const c=clouds.get(p.id),age=s.time-p.born;
+   if(c)dot(c,p.x-age*15,p.y-age*10,1+age*5,cream+'88');
+  }
+ }
+ while(sprites.length>count)sprites.pop().canvas.remove();
+ if(refresh||(settings.fancy&&active(s,1)))drawOverlay();
+ const bucket=Math.floor(s.tick/12);
+ if(refresh||changed||paused||bucket!==lastHUD||s.stage!=='play'){hud();lastHUD=bucket}
+}
+function drawOverlay(){
+ const c=ctx;c.resetTransform();c.clearRect(0,0,map.width,map.height);view(c);
+ c.save();world(c);
  for(const id of s.g.junctions)if(s.junctions[id].occupants.length)device(c,id,danger.has(id));
- if(particles.length)particles=particles.filter(p=>s.time-p.born<.55);
- for(const p of particles){const t=s.time-p.born;dot(c,p.x-t*15,p.y-t*10,1+t*5,cream+'88')}
  c.restore();
- if(active(s,1)&&settings.fancy)for(let i=0;i<145;i++){
-  const x=(i*317+s.time*70)%W,y=(i*113+s.time*380)%H;
-  line(c,x,y,x+2,y+10,bank+'b0',1);
+ if(active(s,1)&&settings.fancy){
+  c.beginPath();
+  for(let i=0;i<145;i++){
+   const x=(i*317+s.time*70)%W,y=(i*113+s.time*380)%H;
+   c.moveTo(x,y);c.lineTo(x+2,y+10);
+  }
+  pen(c,bank+'b0',1);
  }
  if(active(s,5)){
   const fog=c.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,Math.hypot(W,H)/2);
   fog.addColorStop(0,cream+'00');fog.addColorStop(1,cream+'e0');c.fillStyle=fog;c.fillRect(0,0,W,H);
  }
- const bucket=Math.floor(s.tick/12);
- if(refresh||changed||paused||bucket!==lastHUD||s.stage!=='play'){hud();lastHUD=bucket}
 }
 
 // 屏幕、音频与本机存储均位于模拟边界之外。
@@ -1386,7 +1449,11 @@ function hud(){
  text('clock',pad(Math.floor(minute/60))+':'+pad(minute%60));
  text('weekday','周'+'一二三四五六日'[(s.day-1)%7]);text('people',s.people.toLocaleString());
  const value=rate(s);text('rate',value+'%');
- $('ring').style.background=`conic-gradient(${colors[0]} ${value}%,var(--line) 0)`;
+ const ring=colors[0]+value;
+ if($('ring').dataset.value!==ring){
+  $('ring').dataset.value=ring;
+  $('ring').style.background=`conic-gradient(${colors[0]} ${value}%,var(--line) 0)`;
+ }
  if($('lights').dataset.n!==String(s.lamps)){
   $('lights').dataset.n=s.lamps;$('lights').innerHTML='<i></i>'.repeat(s.lamps)+'<i class="out"></i>'.repeat(3-s.lamps);
   $('lights').title='安全灯 '+s.lamps+' / 3';
@@ -1397,13 +1464,17 @@ function hud(){
  if($('choose').querySelector('span').textContent!==maps[s.map])$('choose').querySelector('span').textContent=maps[s.map];
  if($('mode').querySelector('span').textContent!==modes[s.mode])$('mode').querySelector('span').textContent=modes[s.mode];
  $('one').classList.toggle('on',speed===1);$('two').classList.toggle('on',speed===2);
- $('undo').disabled=!s.last||s.tick-s.last.tick>600;
- $('wave').disabled=!has(s,2);
+ const locked=!s.last||s.tick-s.last.tick>600;
+ if($('undo').disabled!==locked)$('undo').disabled=locked;
+ const noWave=!has(s,2);
+ if($('wave').disabled!==noWave)$('wave').disabled=noWave;
  if($('pause').title!==(paused?'继续':'暂停')){
   $('pause').title=paused?'继续':'暂停';$('pause').setAttribute('aria-label',$('pause').title);
   $('pause').innerHTML=icon(paused?'play':'pause');
  }
- $('music').classList.toggle('on',!!settings.music);$('music').title=songs[settings.music];
+ $('music').classList.toggle('on',!!settings.music);
+ if($('music').title!==songs[settings.music])$('music').title=songs[settings.music];
+ text('quality',settings.fancy?'华丽':'流畅');
  const imminent=Object.values(s.warnings).filter(w=>w.visible&&!w.safe);
  const e=s.incidents.find(e=>s.time>=e.start-5&&s.time<e.end);
  const tips=['客流与票款增加','桥面湿滑','蓝桥封闭，请绕行','优先放行','桥面限速','控灯延迟 1 秒'];
@@ -1412,7 +1483,7 @@ function hud(){
  const status=warning||saveIssue||(!stored?'本机存储不可用':performance.now()<endNotice?popup:paused?'已暂停 · 可预切道岔、控制信号':'');
  const showTip=tip&&!status&&zoom===1&&s.stage==='play';
  $('notice').classList.toggle('tip',showTip);
- text('notice',status||(showTip?'车头图形对应终点 · 点黄铜箭头切岔，点灯让行':''));
+ text('notice',status||(showTip?'车头图形对应终点 · 点箭头切岔，点灯让行':''));
  $('notice').classList.toggle('warn',!!warning);
 }
 function changeZoom(z,x=W/2,y=H/2){
@@ -1466,7 +1537,11 @@ map.onpointercancel=e=>fingers.delete(e.pointerId);
 map.onwheel=e=>{e.preventDefault();changeZoom(zoom*Math.exp(-e.deltaY*.001),e.clientX,e.clientY)};
 $('minus').onclick=()=>changeZoom(zoom/1.3);$('plus').onclick=()=>changeZoom(zoom*1.3);$('fit').onclick=fit;
 $('one').onclick=()=>speed=1;$('two').onclick=()=>speed=2;
-$('pause').onclick=()=>{paused=!paused;last=0;clock.rest=0;popup='';save()};
+$('pause').onclick=()=>{paused=!paused;last=0;popup='';save()};
+function toggleQuality(){
+ settings.fancy=!settings.fancy;particles=[];layout();save();
+}
+$('quality').onclick=toggleQuality;
 $('undo').onclick=()=>command('undo');$('wave').onclick=()=>command('wave');
 $('theme').onclick=()=>{
  const names=Object.keys(palettes);setTheme(names[(names.indexOf(theme)+1)%3]);
@@ -1547,7 +1622,7 @@ function newGame(m,mode,seed,date){
  s=initial(m,mode,seed,date);resetView();
 }
 function resetView(){
- tip=false;paused=false;speed=1;clock.rest=0;last=0;particles=[];popup='';fit();closePanel();save();render();
+ tip=false;paused=false;speed=1;clock.rest=0;last=0;poseAlpha=1;particles=[];popup='';fit();closePanel();save();render();
 }
 function choose(){chosenMap=s.map;chosenMode=s.mode;openScreen('choose')}
 $('mode').onclick=$('choose').onclick=choose;
@@ -1577,7 +1652,9 @@ panel.onclick=e=>{
   play('click');dirty=true;render();save();openScreen('shop');
  }
  if(action==='quality'||action==='fps'){
-  const k=action==='quality'?'fancy':'fps';settings[k]=!settings[k];layout();save();openScreen('help');
+  if(action==='quality')toggleQuality();
+  else{settings.fps=!settings.fps;save()}
+  openScreen('help');
  }
 };
 function reportPNG(){
@@ -1624,27 +1701,36 @@ function reportPNG(){
  const a=document.createElement('a');a.download='晨曦调度报告-D'+s.day+'.png';a.href=card.toDataURL('image/png');a.click();
 }
 let frames=0,since=0,savedTick=0;
+function measureFPS(now,running){
+ if(!running||!settings.fps){
+  if(since){since=frames=0;text('fps','')}
+  return;
+ }
+ if(!since){since=now;return}
+ frames++;
+ if(now-since>=500){
+  text('fps',Math.round(frames*1000/(now-since))+' FPS');frames=0;since=now;
+ }
+}
 function loop(now){
  const elapsed=last?(now-last)/1000:0;last=now;
  const run=!paused&&!panel.open&&!document.hidden&&s.stage==='play';
- let alpha=1;
  if(run){
-  alpha=frame(s,clock,elapsed,speed);melody();
+  const tick=s.tick,alpha=frame(s,clock,elapsed,speed);
+  // 恢复断点首步之前显示断点本身。暂停和看面板保留最后一次插值及其余量。
+  if(poseAlpha!==1||tick!==s.tick)poseAlpha=alpha;
+  melody();
   if(Math.abs(s.tick-savedTick)>360){save();savedTick=s.tick}
-  if(s.stage!=='play'){save();openScreen(s.stage);alpha=1}
+  if(s.stage!=='play'){save();openScreen(s.stage);poseAlpha=1}
  }
  const messages=s.notes.length;
  for(const n of s.notes){play(n.kind,n.value);if(n.msg)notice(n.msg)}
  s.notes.length=0;
  if(popup&&now>=endNotice){popup='';changed=true}
- if(!run||!elapsed)stillTick=s.tick;
  if(run||dirty||messages||changed){
-  render(s.tick===stillTick?1:alpha);changed=false;
+  render();changed=false;
  }
- frames++;
- if(now-since>500){
-  text('fps',settings.fps?Math.round(frames*1000/(now-since))+' FPS':'');frames=0;since=now;
- }
+ measureFPS(now,run&&elapsed>0&&!paused&&!panel.open);
  requestAnimationFrame(loop);
 }
 let changed=true;
@@ -1657,7 +1743,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Space'&&!panel.open&&!e.repeat&&!e.target.closest('button,a')){e.preventDefault();unlock();$('pause').click()}
 });
 document.addEventListener('visibilitychange',()=>{
- last=0;clock.rest=0;
+ last=0;
  if(document.hidden){paused=true;save();audioCtx?.suspend()}
  changed=true;
 });

@@ -10,7 +10,7 @@ const lobby = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const api = runInNewContext(source + `
   ({ initial, startDay, frame, step, control, network, sample, body, motion, limits, release,
     warn, predict, swept, collision, arrive, incident, finishDay, purchase, projects, has,
-    profile, record, validDispatch, checkpoint, restore, DAY, DT, CLEAR, vehicles, move, bogies, bezier, routePoint })`);
+    profile, record, validDispatch, checkpoint, restore, DAY, DT, CLEAR, vehicles, move, bogies, bezier, routePoint, mileage })`);
 const { initial, startDay, step, control, sample, DT } = api;
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -326,6 +326,105 @@ function place(s,id,pos,type='commuter',number=1){
   const v=api.vehicles[type];
   return {...s.trains[0],id:number,type,len:v[1]*26-4,v:v[2],s:pos,prev:pos,path:[{id,start:0}]};
 }
+
+test('144 / 165 / 240 Hz 匀速跨弧的每一帧都有新姿态，车厢朝向与转向架一致',()=>{
+  for(const hz of [144,165,240]){
+    const s=single(),L=s.g.arcs.I0J0.L,t=place(s,'I0J0',L-36);
+    s.trains=[t];control(s,'switch','J0');
+    const clock={rest:0},v=t.v;
+    // 先推进一步，让每帧都有一对可插值的端点。
+    step(s);
+    let last=api.body(s.g,t,t.prev);
+    for(let i=1;i<=2*hz;i++){
+      const alpha=api.frame(s,clock,1/hz);
+      assert.ok(alpha>=0&&alpha<1);
+      const d=api.mileage(t,alpha),expected=L-36+i*v/hz;
+      assert.ok(Math.abs(d-expected)<1e-8);
+      const cars=api.body(s.g,t,d);
+      const at=x=>x<L?sample(s.g.arcs.I0J0,x):sample(s.g.arcs.J0J2,x-L);
+      cars.forEach((car,k)=>{
+        const a=at(expected-k*26-4),b=at(expected-k*26-18);
+        assert.ok(Math.hypot(car.x-(a.x+b.x)/2,car.y-(a.y+b.y)/2)<1e-7);
+        assert.ok(Math.abs(car.angle-Math.atan2(a.y-b.y,a.x-b.x))<1e-7);
+        const move=Math.hypot(car.x-last[k].x,car.y-last[k].y);
+        assert.ok(move>v/hz*.95&&move<v/hz*1.05);
+        assert.ok(Math.cos(car.angle-last[k].angle)>.999);
+      });
+      last=cars;
+    }
+    assert.equal(t.path.at(-1).id,'J0J2');
+  }
+});
+
+test('实测 FPS 只计算连续运行帧，每半秒采样一次，停止时只清空一次',()=>{
+  const writes=[],state={settings:{fps:true},text:(id,value)=>writes.push([id,value])};
+  const measure=runInNewContext(html.slice(html.indexOf('let frames=0'),html.indexOf('function loop(now)'))+'measureFPS',state);
+  for(let i=0;i<=120;i++)measure(1000+i*1000/120,true);
+  assert.deepEqual(writes,[['fps','120 FPS'],['fps','120 FPS']]);
+  measure(2010,false);measure(5000,false);
+  assert.deepEqual(writes.pop(),['fps','']);
+  assert.equal(writes.length,2);
+  for(let i=0;i<=30;i++)measure(16000+i*1000/60,true);
+  assert.deepEqual(writes.at(-1),['fps','60 FPS']);
+  state.settings.fps=false;
+  for(let i=0;i<120;i++)measure(17000+i*10,true);
+  assert.equal(writes.length,4);
+  assert.deepEqual(writes.at(-1),['fps','']);
+});
+
+test('横竖屏平移和缩放后，小画布移位保持同一浮点车体坐标，离屏隐藏再入场',()=>{
+  const canvas={style:{},setAttribute(){},getContext(){return c}};
+  let x,y,ratio;
+  const c={
+    resetTransform(){x=y=0;ratio=1},clearRect(){},
+    scale(k){ratio*=k},translate(a,b){x+=a*ratio;y+=b*ratio}
+  };
+  const state={sprites:[],map:{before(){}},document:{createElement:()=>canvas},world(){},
+    point:(x,y)=>({x,y}),W:1280,H:720,dpr:1.25,scale:1,cx:640,cy:360,vertical:false};
+  const sprite=runInNewContext(html.slice(html.indexOf('function screenXY'),html.indexOf('function contours'))+
+    html.slice(html.indexOf('function sprite('),html.indexOf('function train('))+'sprite',state);
+  for(const vertical of [false,true]){
+    Object.assign(state,{vertical,scale:vertical?1.3:1.1,cx:620.25,cy:348.5});
+    for(let frame=0;frame<240;frame++){
+      const u=frame*.225,v=frame*.075;
+      const px=state.cx+(vertical?v:u)*state.scale,py=state.cy+(vertical?-u:v)*state.scale;
+      assert.equal(sprite(0,640+u,350+v,46),c);
+      const layer=state.sprites[0];
+      assert.ok(Math.abs(layer.x+(x+px*ratio)/ratio-px)<1e-8);
+      assert.ok(Math.abs(layer.y+(y+py*ratio)/ratio-py)<1e-8);
+      assert.ok(Math.abs(px-layer.x-layer.side/2)<=16&&Math.abs(py-layer.y-layer.side/2)<=16);
+      assert.equal(canvas.hidden,false);
+    }
+    assert.equal(sprite(0,4000,3000,46),null);
+    assert.equal(canvas.hidden,true);
+  }
+});
+
+test('暂停和面板冻结插值余量与车体，恢复后不补算失去的时间，静止不重画',()=>{
+  const s=single(),clock={rest:0},draws=[];
+  const state={s,clock,frame:api.frame,speed:1,paused:false,changed:true,dirty:false,last:0,
+    poseAlpha:1,popup:'',document:{hidden:false},panel:{open:false},settings:{fps:false},
+    render(){draws.push(api.mileage(s.trains[0],state.poseAlpha))},
+    melody(){},requestAnimationFrame(){},play(){}};
+  const loop=runInNewContext(html.slice(html.indexOf('let frames=0'),html.indexOf('let changed=true'))+'loop',state);
+  loop(1000);loop(1012);
+  const at=draws.at(-1),rest=clock.rest;
+  assert.ok(rest>0&&state.poseAlpha<1);
+  let now=1012;
+  for(const [obj,flag] of [[state,'paused'],[state.panel,'open'],[state.document,'hidden']]){
+    obj[flag]=true;state.changed=true;loop(now+8);
+    const count=draws.length;
+    loop(now+300);loop(now+1100);
+    assert.equal(draws.length,count);
+    assert.equal(draws.at(-1),at);
+    assert.equal(clock.rest,rest);
+    obj[flag]=false;state.last=0;now+=2000;loop(now);
+    assert.equal(draws.at(-1),at);
+  }
+  loop(now+4);
+  assert.ok(Math.abs(draws.at(-1)-at-s.trains[0].v*.004)<1e-8);
+});
+
 test('3、4、5 节车跨岔插值按已行路线分别取两转向架，尾部出清才换向',()=>{
   for(const type of ['commuter','express','freight']){
     const s=single(),L=s.g.arcs.I0J0.L,t=place(s,'I0J0',L-19,type);
