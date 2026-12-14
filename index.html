@@ -768,7 +768,7 @@ function createLobbyRecords(getStorage) {
    const num=(v,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
    const flag=v=>typeof v==='boolean';
    const unique=(v,test)=>Array.isArray(v)&&v.every(test)&&new Set(v).size===v.length;
-   const date=k=>typeof k==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(k)&&Number.isFinite(Date.parse(k));
+   const date=k=>typeof k==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(k)&&Number.isFinite(Date.parse(k))&&new Date(k).toISOString().slice(0,10)===k;
    if(!keys(p,'settings records daily seen checkpoint')||!keys(p.settings,'sound music fancy fps')||
      ![p.settings.sound,p.settings.fancy,p.settings.fps].every(flag)||!num(p.settings.music,2)||
      !Array.isArray(p.records)||p.records.length!==3||!p.records.every(r=>keys(r,'rate days cash clear')&&num(r.rate,100)&&num(r.days)&&num(r.cash)&&flag(r.clear))||
@@ -778,10 +778,21 @@ function createLobbyRecords(getStorage) {
    if(c===null)return true;
    if(!keys(c,'base tick log auto bought')||!num(c.tick,8640)||!flag(c.auto)||!Array.isArray(c.log)||c.log.length>6000)return false;
    const b=c.base;
-   return keys(b,'map mode seed date day cash lamps people total good combo built')&&num(b.map,2)&&num(b.mode,3)&&num(b.seed,4294967295)&&
+   if(!keys(b,'map mode seed date day cash lamps people total good combo built')||!Array.isArray(b.built)||!Array.isArray(c.bought))return false;
+   if(b.day===1&&b.built.length||c.auto&&c.tick===0||!c.auto&&c.bought.length&&c.tick!==8640||
+      b.mode===2&&b.day!==1||b.mode===0&&b.day>7||
+      (b.mode===2||b.mode===0&&b.day===7)&&c.bought.length)return false;
+   let last=-Infinity;
+   for(const entry of c.log){
+    if(!Array.isArray(entry)||entry.length!==3||!num(entry[0],c.tick))return false;
+    const [tick,op]=entry;
+    if(tick===8640||op==='undo'&&tick-last>600||op==='wave'&&!b.built.includes(b.map?7:6))return false;
+    last=op==='undo'||op==='wave'?-Infinity:tick;
+   }
+   return num(b.map,2)&&num(b.mode,3)&&num(b.seed,4294967295)&&
     (b.mode===2?date(b.date):b.date==='')&&num(b.day)&&b.day>0&&num(b.lamps,3)&&b.lamps>0&&
     [b.cash,b.people,b.total,b.good,b.combo].every(x=>num(x))&&b.good<=b.total&&b.combo<=b.good&&
-    Array.isArray(b.built)&&Array.isArray(c.bought)&&unique([...b.built,...c.bought],x=>num(x,b.map?9:8))&&
+    unique([...b.built,...c.bought],x=>num(x,b.map?9:8))&&
     c.log.every((v,i)=>Array.isArray(v)&&v.length===3&&num(v[0],c.tick)&&(!i||v[0]>=c.log[i-1][0])&&
      (['switch','signal'].includes(v[1])?typeof v[2]==='string'&&/^J(?:\d|10)$/.test(v[2])&&+v[2].slice(1)<[6,9,11][b.map]:['undo','wave'].includes(v[1])&&v[2]===''));
   }
@@ -795,17 +806,11 @@ function createLobbyRecords(getStorage) {
   const names = { [themeKey]: '主题' };
   for (const game of Object.values(games)) names[game.key] = game.name;
   const encode = (key, value) => key === themeKey ? value : JSON.stringify(value);
-  let dispatchImported = false;
   function read() {
     const saves = {}, invalid = [];
     for (const [key, check] of Object.entries(checks)) {
       let raw;
-      try {
-        const storage = getStorage();
-        // Web Storage 支持具名属性，旧存档没有新增键时可略过。兼容只提供读写方法的导入适配器。
-        if (key === dispatchKey && !dispatchImported && !(key in storage)) continue;
-        raw = storage.getItem(key);
-      }
+      try { raw = getStorage().getItem(key); }
       catch { return { saves, invalid, denied: true }; }
       if (raw === null) continue;
       try {
@@ -839,7 +844,6 @@ function createLobbyRecords(getStorage) {
         for (const c of changes) {
           if (c.before === c.after) continue;
           storage.setItem(c.key, c.after);
-          if (c.key === dispatchKey) dispatchImported = true;
           written.push(c);
         }
       } catch {

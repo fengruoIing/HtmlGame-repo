@@ -18,7 +18,7 @@ button:disabled{cursor:default;opacity:.46}
 button:focus-visible,a:focus-visible{outline:2px solid var(--accent)}
 button:hover:enabled,a:hover,button.on{background:var(--line)}
 svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
-.glass,dialog{background:var(--glass);box-shadow:0 6px 16px var(--shadow),0 2px 3px var(--shadow),inset 0 1px 0 #fff5;border:1px solid var(--line);backdrop-filter:blur(12px);border-radius:17px}
+.glass,dialog{background:var(--glass);box-shadow:0 6px 16px var(--shadow),0 2px 3px var(--shadow),inset 0 1px 0 #fff5;border:1px solid var(--line);border-radius:17px}
 header,#dock,#tools,#summary,#notice,#zoom,#ticker,#plate{position:fixed;display:flex;align-items:center}
 header{left:2.7%;top:4.8%;gap:10px}
 header a{border-radius:25px!important}
@@ -44,6 +44,10 @@ small{font-size:11px;color:var(--soft);font-weight:500}
 #dock #pause:hover,.primary:hover:enabled{background:var(--ink)}
 #notice{left:50%;bottom:calc(4% + 76px);transform:translateX(-50%);font-size:13px;padding:6px 14px;max-width:95%;width:max-content;text-align:center;pointer-events:none}
 #notice:empty,#ticker:empty,#fps:empty{display:none}
+#notice.tip{pointer-events:auto;cursor:pointer;transition:opacity .42s;touch-action:manipulation}
+#notice.tip::after{content:'×';margin-left:8px;font:16px/1 sans-serif}
+#notice.tip.fading{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#notice.tip{transition:none}}
 #notice.warn{color:var(--alert);font-weight:bold}
 #zoom{bottom:4%;right:2.7%;padding:2px}
 #plate{left:3.2%;bottom:5.6%;flex-direction:column;align-items:flex-start;pointer-events:none}
@@ -67,7 +71,7 @@ p{color:var(--soft);margin-top:9px;line-height:1.65}
 .list button:disabled{opacity:.75;background:transparent}
 .footer{position:sticky;bottom:-22px;margin:14px -8px -22px;padding:8px 8px 18px;background:var(--glass)}
 @media(min-width:1200px) and (orientation:landscape){
- #notice{bottom:auto;top:7.5%;left:43%;font-size:12px;padding:6px 9px}
+ #notice{bottom:auto;top:7.5%;left:calc(50% - 92px);max-width:calc(100% - 950px);font-size:12px;padding:6px 9px}
 }
 @media(max-width:1080px){
  #tools span,#dock span,.sep{display:none}
@@ -194,7 +198,7 @@ function bezier([a,b,c,d],t){
 }
 function curve(p){
  const lut=[{s:0,t:0}];
- let L=0;
+ let L=0,stretch=1;
  function divide(a,b,c,d,t,h){
   const ab=mid(a,b),bc=mid(b,c),cd=mid(c,d),l=mid(ab,bc),r=mid(bc,cd),q=mid(l,r);
   const polygon=dist(a,b)+dist(b,c)+dist(c,d);
@@ -202,12 +206,15 @@ function curve(p){
   if(h>1e-5 && (polygon-dist(a,d)>.0005||dist(mid(a,d),q)>.006||h>1/32)){
    divide(a,ab,l,q,t,h/2);divide(q,r,cd,d,t+h/2,h/2);
   }else{
-   L+=(polygon+dist(a,d))/2;
+   const ds=(polygon+dist(a,d))/2;
+   stretch=Math.max(stretch,3*Math.max(dist(a,b),dist(b,c),dist(c,d))/ds);
+   L+=ds;
    lut.push({s:L,t:t+h});
   }
  }
  divide(...p,0,1);
- return {L,lut,p};
+ // 每段反查的速度上界。导数是二次 Bézier，模长不超过三个控制向量模长的最大值。
+ return {L,lut,p,stretch};
 }
 function sample(arc,s){
  const {L,lut,p}=arc.rail;
@@ -262,18 +269,20 @@ function network(map,built=[]){
  rail('J3','T0',0);rail('J3',map?'J7':'T1',2,{h1:100,h2:map?60:158});
  if(map){
   rail('I3','J6',3);rail('J6','T5',0);rail('J6','J2',3);
-  rail('J7','T1',2);rail('J7','J8',0,{h1:90,h2:90});
+  rail('J7','T1',2);
+  node('U',975,381,'','',Math.PI/2);node('V',744,452,'','',Math.PI/2);
+  rail('J7','U',0,{h1:21,h2:23});rail('U','V',0,{h1:48,h2:44});rail('V','J8',0,{h1:19,h2:24});
   rail('J8','T2',3,{bridge:true});rail('J8',map===2?'J10':'T6',1,{bridge:true});
   // 环线的西向弧有独立切线，回程由环口接回中央。
   if(map===1){
-   node('L',712,402,'','',-Math.PI/2);
-   rail('J8','L',0,{h1:85,h2:72});rail('L','J2',0,{h1:52,h2:50});
+   node('K',822,437,'','',-Math.PI/2);node('L',680,358,'','',-Math.PI/2);
+   rail('J8','K',0,{h1:22,h2:25});rail('K','L',0,{h1:64,h2:52});rail('L','J2',0,{h1:25,h2:12});
   }else{
    rail('I4','J9',3);rail('J9','J4',0);rail('J9','J1',3);rail('J10','T7',2);rail('J10','T6',1,{bridge:true});
   }
  }
  if(built.includes(0)){
-  if(map===2){node('T8',368,573,'山腰','RIDGE');rail('J4','T8',3,{h1:48,h2:62})}
+  if(map===2){node('T8',368,587,'山腰','RIDGE',Math.PI);rail('J4','T8',3,{h1:76,h2:87})}
   else rail('J4','T3',0,{h1:155,h2:65});
  }
  if(built.includes(1))rail('J2','J3',0,{bridge:true,suffix:'b',h1:23,h2:127});
@@ -285,7 +294,10 @@ function network(map,built=[]){
  }
  if(map===1&&built.includes(3))rail('J2','T1',2,{bridge:true});
  for(const n of Object.values(nodes)){
-  for(const id of n.incoming)n.routes[arcs[id].end.port]=n.out.map(x=>arcs[x].start.port);
+  n.back=n.incoming.map(id=>'~'+id);
+  for(const id of [...n.incoming,...n.out.map(x=>'~'+x)]){
+   n.routes[arcs[id].end.port]=(arcs[id].dir===1?n.out:n.back).map(x=>arcs[x].start.port);
+  }
  }
  // 物理轨邻接表，按曲线包围盒索引同层平交候选。
  const tracks=Object.values(rails);
@@ -309,7 +321,7 @@ function network(map,built=[]){
   for(const p of paths(entry))if(!best.has(p.dest)||best.get(p.dest).length>p.length)best.set(p.dest,p);
   return [...best.values()];
  });
- return {map,nodes,rails,arcs,entries,stations,junctions,services};
+ return {map,nodes,rails,arcs,entries,stations,junctions,services,stretch:Math.max(...tracks.map(r=>r.stretch))};
 }
 
 // 每列车保留有向进路与各弧起点的累计里程。前缘过岔后，末车仍按来路取样。
@@ -322,7 +334,7 @@ function routePoint(g,t,s=t.s){
 function body(g,t,s=t.s){
  const cars=[];
  for(let i=0;i<vehicles[t.type][1];i++){
-  const front=routePoint(g,t,s-26*i-4),rear=routePoint(g,t,s-26*i-18);
+  const [front,rear]=bogies(g,t,s,i);
   const p=mid(front,rear);
   cars.push({...p,angle:Math.atan2(front.y-rear.y,front.x-rear.x)});
  }
@@ -342,44 +354,75 @@ function segmentDistance([a,b],[c,d]){
  if(cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0)return 0;
  return Math.min(proj(a,c,d),proj(b,c,d),proj(c,a,b),proj(d,a,b));
 }
-// 保守推进。平移距离与旋转弧长之和给出两胶囊在一次扫掠内的最大闭合距离。
-function swept(a,b,c,d){
- const angle=(a,b)=>Math.atan2(Math.sin(b.angle-a.angle),Math.cos(b.angle-a.angle));
- const u=angle(a,b),v=angle(c,d),speed=dist(a,b)+dist(c,d)+7*(Math.abs(u)+Math.abs(v));
- if(dist(a,c)>22+speed)return false;
- const at=(p,q,w,t)=>endpoints({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,angle:p.angle+w*t});
+// 两胶囊间距的下降量不超过双方端点的最大行程之和。每次只推进不会漏过首次接触的时间。
+function sweepGap(at,speed){
  for(let t=0;t<=1;){
-  const gap=segmentDistance(at(a,b,u,t),at(c,d,v,t))-8;
-  if(gap<.0001)return true;
-  if(!speed)return false;
+  const gap=at(t)-8;
+  if(gap<=.0001)return true;
+  if(!speed||gap>speed*(1-t))return false;
   t+=gap/speed;
  }
  return false;
 }
-function spans(g,t){
- const parts=[];
- for(const {id,start} of t.path){
-  const a=g.arcs[id],lo=Math.max(0,t.prev-t.len-start),hi=Math.min(t.s-start,a.L);
-  if(lo<=hi)parts.push({id:a.rail.id,min:a.dir===1?lo:a.L-hi,max:a.dir===1?hi:a.L-lo});
+function swept(a,b,c,d){
+ const angle=(a,b)=>Math.atan2(Math.sin(b.angle-a.angle),Math.cos(b.angle-a.angle));
+ const u=angle(a,b),v=angle(c,d);
+ const speed=Math.hypot(b.x-a.x-d.x+c.x,b.y-a.y-d.y+c.y)+7*(Math.abs(u)+Math.abs(v));
+ if(dist(a,c)>22+speed)return false;
+ const at=(p,q,w,t)=>endpoints({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,angle:p.angle+w*t});
+ return sweepGap(t=>segmentDistance(at(a,b,u,t),at(c,d,v,t)),speed);
+}
+// 统一到物理轨起点。裁剪六个线性不等式，要求两个车身和 [0,L] 在同一时刻有交集。
+function sameRail(a,b,x,y,A,B){
+ const lo=(t,p,r)=>r.dir===1?t.prev-p.start-t.len:r.L-(t.prev-p.start);
+ const u=lo(a,x,A),v=lo(b,y,B),du=A.dir*(a.s-a.prev),dv=B.dir*(b.s-b.prev);
+ let begin=0,end=1;
+ function nonnegative(c,m){
+  if(!m)return c>=0;
+  if(m>0)begin=Math.max(begin,-c/m);
+  else end=Math.min(end,-c/m);
+  return begin<=end;
  }
- return parts;
+ return nonnegative(u+a.len,du)&&nonnegative(A.L-u,-du)&&nonnegative(v+b.len,dv)&&nonnegative(B.L-v,-dv)
+   &&nonnegative(u+a.len-v,du-dv)&&nonnegative(v+b.len-u,dv-du);
+}
+function bogies(g,t,s,i){
+ return [routePoint(g,t,s-i*26-4),routePoint(g,t,s-i*26-18)];
+}
+const heads=new WeakMap();
+function head(g,t){
+ const last=heads.get(t),segment=t.path.at(-1);
+ if(last&&last.s===t.s&&last.segment===segment&&last.g===g)return last.p;
+ const p=routePoint(g,t);
+ heads.set(t,{g,s:t.s,segment,p});
+ return p;
 }
 function collision(g,a,b){
- if(dist(routePoint(g,a),routePoint(g,b))>a.len+b.len+24)return false;
+ const da=a.s-a.prev,db=b.s-b.prev,travel=(Math.abs(da)+Math.abs(db))*g.stretch;
+ if(dist(head(g,a),head(g,b))>(a.len+b.len)*g.stretch+travel+8)return false;
  let crossing=false;
- const bs=spans(g,b);
- for(const x of spans(g,a))for(const y of bs){
-  if(x.id===y.id&&x.max>=y.min&&y.max>=x.min){
-   // 同向列车以相对里程求步内间距，避免把同速平移误判为追尾。
-   const pa=a.path.findLast(p=>g.arcs[p.id].rail.id===x.id),pb=b.path.findLast(p=>g.arcs[p.id].rail.id===x.id);
-   const old=(a.prev-pa.start)-(b.prev-pb.start),now=(a.s-pa.start)-(b.s-pb.start);
-   if(pa.id!==pb.id||Math.min(old,now)<=a.len&&Math.max(old,now)>=-b.len)return true;
+ for(const x of a.path){
+  const A=g.arcs[x.id];
+  if(x.start>a.s||x.start+A.L<a.prev-a.len)continue;
+  for(const y of b.path){
+   const B=g.arcs[y.id];
+   if(y.start>b.s||y.start+B.L<b.prev-b.len)continue;
+   if(A.rail===B.rail&&sameRail(a,b,x,y,A,B))return true;
+   if(A.rail!==B.rail&&A.rail.near.includes(B.rail.id))crossing=true;
   }
-  if(g.rails[x.id].near.includes(y.id))crossing=true;
  }
  if(!crossing)return false;
- const A=body(g,a,a.prev),B=body(g,a),C=body(g,b,b.prev),D=body(g,b);
- return A.some((p,i)=>C.some((q,j)=>swept(p,B[i],q,D[j])));
+ // 胶囊轴直接跟随两个转向架，按累计里程重采样，跨弧、急弯时也不走首尾直线捷径。
+ const B=[];
+ for(let j=0;j<vehicles[b.type][1];j++)B.push(bogies(g,b,b.prev,j));
+ for(let i=0;i<vehicles[a.type][1];i++){
+  const first=bogies(g,a,a.prev,i);
+  for(let j=0;j<B.length;j++){
+   if(dist(first[0],B[j][0])>28*g.stretch+8+travel)continue;
+   if(sweepGap(t=>segmentDistance(t?bogies(g,a,a.prev+da*t,i):first,t?bogies(g,b,b.prev+db*t,j):B[j]),travel))return true;
+  }
+ }
+ return false;
 }
 function initial(map=0,mode=0,seed=1,date=''){
  const s={map,mode,seed,date,day:1,cash:460,lamps:3,people:0,total:0,good:0,combo:0,built:[]};
@@ -429,18 +472,20 @@ function dispatch(s){
   const pool=yards.length?yards:alternate&&choices.length?choices:routes.slice(0,1);
   const route=pool[Math.floor(pool.length*f.branch)],dest=route.dest,length=route.length-f.offset;
   const speed=v[2]*(has(s,0)?1.1:1);
-  s.trains.push({id:++s.id,type:f.type,len,s:f.offset,prev:f.offset,v:speed,path:[{id:first,start:0}],
+  s.trains.push({id:++s.id,type:f.type,entry:f.entry,len,s:f.offset,prev:f.offset,v:speed,path:[{id:first,start:0}],
    dest,due:s.time+length/speed,committed:false,locked:null,hold:0,wait:0});
   note(s,'depart');
  }
 }
 function release(s,t,force=false){
- for(const j of Object.values(s.junctions)){
+ for(const id of s.g.junctions){
+  const j=s.junctions[id];
+  if(!j.occupants.length)continue;
   const occ=j.occupants.find(x=>x.id===t.id);
   if(!occ||(!force&&t.s-t.len<=occ.end))continue;
   j.occupants=j.occupants.filter(x=>x.id!==t.id);
   if(!j.occupants.length){
-   if(j.queuedBranch!==null){j.activeBranch=j.queuedBranch;j.queuedBranch=null;note(s,'click','车尾已出清 · 道岔转接')}
+   if(j.queuedBranch!==null){j.manual=true;j.activeBranch=j.queuedBranch;j.queuedBranch=null;note(s,'click','车尾已出清 · 道岔转接')}
    else if(has(s,1))j.activeBranch=0;
   }
  }
@@ -452,10 +497,17 @@ function limits(s,t,r){
  return {speed:speed*(wet?.8:wind?.65:1),a:v[3],b:v[4]/(wet?1.4:1)};
 }
 // 梯形积分的停车约束正根。步内到达零速时只积分到停车时刻。
-function motion(v,a,b,limit,d,dt){
+function motion(v,a,b,limit,d,dt,rainIn=Infinity){
  if(d<=1e-7)return {v:0,ds:0};
- const safe=Math.sqrt(Math.max(0,(b*dt/2)**2+2*b*d-b*dt*v))-b*dt/2;
- const next=Math.max(0,Math.min(v+a*dt,Math.max(limit,v-b*dt),safe));
+ let safe=Math.sqrt(Math.max(0,(b*dt/2)**2+2*b*d-b*dt*v))-b*dt/2;
+ // 雨前先按干轨制动，只把降雨时仍有的动能折算为额外 40% 的停车距离。
+ // 以步末速度减去雨前能消去的速度为未知量，取二次方程正根。
+ const threshold=b*rainIn;
+ if(safe>threshold&&v+a*dt>threshold){
+  const h=threshold+b*dt/2;
+  safe=threshold+(Math.sqrt(h*h+1.4*(2*b*d-b*dt*(v+threshold)-threshold**2))-h)/1.4;
+ }
+ const next=Math.max(0,v-b*dt,Math.min(v+a*dt,limit,safe));
  const ds=next===0?Math.min(d,v*v/(2*b)):Math.min(d,(v+next)*dt/2);
  return {v:next,ds};
 }
@@ -468,46 +520,76 @@ function toward(g,from,dest,seen=new Set()){
 function closed(s,n,j){
  return active(s,2)&&n.out[j.activeBranch]==='J2J3';
 }
-function move(s,t,dt){
- const g=s.g,seg=t.path.at(-1),r=g.rails[seg.id],n=g.nodes[r.to],j=s.junctions[n.id];
- const end=seg.start+r.L,left=end-t.s;
- const {speed,a,b}=limits(s,t,r);
- let d=Infinity;
- if(j){
-  if(s.map===2&&s.built.includes(3)&&['J9','J4'].includes(n.id)&&!j.occupants.length)j.activeBranch=Math.max(0,toward(g,n.id,t.dest));
-  if(s.map===1&&s.built.includes(4)&&['J6','J7','J8'].includes(n.id))j.red=false;
-  // 短弧的下一架红灯可能已进入本列制动范围，按预定进路提前收速。
-  const outgoing=g.rails[n.out[t.locked??j.activeBranch]],ahead=s.junctions[outgoing.to];
-  const horizon=t.v*t.v/(2*b)+(t.v+a*dt)*dt*(1+a/b)+.001;
-  if(ahead){
-   const distance=left+outgoing.L-CLEAR-18;
-   if(t.pass!==outgoing.to){
-    if(ahead.red||closed(s,g.nodes[outgoing.to],ahead))d=Math.min(d,distance);
-    else if(distance<=horizon)t.pass=outgoing.to;
-   }
+// 自动扳道只听取最近一列来车，避免同一步内后车改写前车进路。
+function automatic(s){
+ if(s.map===1&&s.built.includes(4))for(const id of ['J6','J7','J8'])s.junctions[id].red=false;
+ if(s.map!==2||!s.built.includes(3))return;
+ for(const id of ['J9','J4']){
+  const j=s.junctions[id];
+  if(j.occupants.length||j.manual)continue;
+  let near=Infinity,train;
+  for(const t of s.trains){
+   const p=t.path.at(-1),a=s.g.arcs[p.id],d=p.start+a.L-t.s;
+   if(a.dir===1&&a.end.node===id&&d<near){near=d;train=t}
   }
-  const stop=left-CLEAR-18;
-  const waiting=j.queuedBranch!==null&&j.occupants.some(o=>o.id!==t.id)&&stop+1e-6>=t.v*t.v/(2*b);
-  if(waiting)d=Math.max(0,stop);
-  else if(!t.committed){
-   if(j.red||closed(s,n,j))d=Math.max(0,stop);
-   else if(stop<=horizon)t.committed=true;
+  if(train)j.activeBranch=Math.max(0,toward(s.g,id,train.dest));
+ }
+}
+function move(s,t,dt){
+ const g=s.g,seg=t.path.at(-1),arc=g.arcs[seg.id],n=g.nodes[arc.end.node],j=s.junctions[n.id];
+ const end=seg.start+arc.L,left=end-t.s;
+ const {speed,a,b}=limits(s,t,arc.rail);
+ const rain=s.incidents.find(e=>e.kind===1&&e.start>s.time);
+ const rainIn=arc.rail.bridge&&rain?Math.max(0,rain.start-s.time-dt):Infinity;
+ const forward=arc.dir===1,out=forward?n.out:n.back;
+ // 反向行驶由当前出口折返至首条来路。正向排班仍由黄铜道岔选择出口。
+ const branch=forward?(t.locked??j?.activeBranch??0):0;
+ const next=g.arcs[out[branch]],stop=left-CLEAR-18;
+ const brake=t.v*t.v/(2*b),reserve=.4*Math.max(0,t.v-b*(rainIn+dt))**2/(2*b);
+ let d=Infinity;
+ if(j&&!t.committed){
+  const waiting=j.queuedBranch!==null&&j.occupants.some(o=>o.id!==t.id);
+  if(stop<brake+reserve-1e-7)t.committed=true;
+  else if(j.red||closed(s,n,j)||waiting)d=Math.max(0,stop);
+ }
+ // 逐段累加可消耗的动能 v²/2 = Σ bᵢ Δsᵢ，含短连接弧及下一座湿桥。
+ // 授权绑定实际出口；切到其他线路不得沿用旧授权。
+ let ahead=Infinity,stopArc=null;
+ if(next&&left<=brake+(t.v+a*dt)*dt*(1+a/b)+CLEAR+18+1){
+  let arc=next,energy=b*left;
+  while(arc){
+   const target=g.nodes[arc.end.node],signal=s.junctions[target.id];
+   const decel=limits(s,t,arc.rail).b/(rain&&rain.start-s.time<=5&&arc.rail.bridge?1.4:1);
+   if(signal){
+    stopArc=arc.id;
+    ahead=(energy+decel*(arc.L-CLEAR-18))/b;
+    if(ahead<brake-1e-7)t.pass=stopArc;
+    if(t.pass!==stopArc&&(signal.red||closed(s,target,signal)))d=Math.min(d,ahead);
+    break;
+   }
+   energy+=decel*arc.L;
+   arc=g.arcs[(forward?target.out:target.back)[0]];
   }
  }
- if(t.hold>s.time)d=Math.min(d,t.v*t.v/(2*b));
- const m=motion(t.v,a,b,speed,d,dt);
+ if(t.pass!==stopArc)t.pass=null;
+ if(t.hold>s.time)d=Math.min(d,brake);
+ const m=motion(t.v,a,b,speed,d,dt,d===stop?rainIn:Infinity);
  t.prev=t.s;t.v=m.v;t.s+=m.ds;
+ const needed=m.ds+t.v*t.v/(2*b)-1e-7;
+ if(j&&stop<needed+.4*Math.max(0,t.v-b*rainIn)**2/(2*b))t.committed=true;
+ if(stopArc&&ahead<needed)t.pass=stopArc;
  if(t.v<.1)t.wait+=dt;
  if(j&&end-t.s<=CLEAR&&t.locked===null){
-  t.locked=j.activeBranch;
+  t.locked=branch;
   j.occupants.push({id:t.id,end:end+CLEAR});
+  j.manual=false;
  }
  if(t.s>=end){
-  if(!n.out.length){t.arrived=n.id;return}
-  const id=n.out[t.locked??0];
-  t.path.push({id,start:end});t.locked=null;
-  t.committed=t.pass===g.rails[id].to;t.pass=null;
-  while(t.path.length>2&&t.path[1].start<t.s-t.len-30)t.path.shift();
+  if(!next){t.arrived=n.id;return}
+  t.path.push({id:next.id,start:end});t.locked=null;
+  t.committed=t.pass===next.id;
+  if(t.committed)t.pass=null;
+  while(t.path.length>2&&t.path[1].start<t.prev-t.len-30)t.path.shift();
  }
 }
 function arrive(s,t){
@@ -526,7 +608,7 @@ function incident(s,a,b){
  if(s.auto||s.mode===3||s.shields>0||protectedPair(s,a,b)){
   // 极近距离已无制动余量时，将后车移回待发队列，避免下一步重复碰撞。
   b.removed=true;
-  const entry=s.g.entries.findIndex(id=>s.g.nodes[id].out.includes(b.path[0].id));
+  const entry=b.entry??s.g.entries.findIndex(id=>s.g.nodes[id].out.includes(b.path[0].id));
   s.schedule.push({at:s.time+2,entry:Math.max(0,entry),type:b.type,offset:b.len+4,choice:0,branch:0});
   s.schedule.sort((x,y)=>x.at-y.at);
   if(!s.auto&&s.mode!==3&&!protectedPair(s,a,b))s.shields--;
@@ -543,30 +625,34 @@ function protectedPair(s,a,b){
  return s.map===2&&s.built.includes(4)&&[a,b].some(t=>/J(9|10|8)|I4/.test(t.path.at(-1).id));
 }
 function physics(s,dt){
- for(const j of Object.values(s.junctions)){
+ for(const id of s.g.junctions){
+  const j=s.junctions[id];
   if(j.pending&&j.pending.at<=s.time){j.red=j.pending.red;j.pending=null;note(s,'signal')}
  }
  dispatch(s);
- for(const t of s.trains)release(s,t);
+ automatic(s);
  for(const t of s.trains)move(s,t,dt);
  for(const t of s.trains)release(s,t);
  for(let i=0;i<s.trains.length;i++)for(let k=i+1;k<s.trains.length;k++){
   const a=s.trains[i],b=s.trains[k];
   if(a.removed||b.removed||s.stage==='failure'||!collision(s.g,a,b))continue;
-  if(s.ghost)return [a.id,b.id];
-  incident(s,a,b);
+  if(s.ghost){
+   s.pairs.push([a.id,b.id]);a.removed=b.removed=true;
+  }else incident(s,a,b);
  }
  for(const t of s.trains)if(t.removed||t.arrived){
   release(s,t,true);
   if(!t.removed&&!s.ghost)arrive(s,t);
  }
- s.trains=s.trains.filter(t=>!t.arrived&&!t.removed);
+ if(s.trains.some(t=>t.arrived||t.removed))s.trains=s.trains.filter(t=>!t.arrived&&!t.removed);
 }
 function warn(s,hits,elapsed){
  const next={};
  for(const [key,eta] of Object.entries(hits)){
   const old=s.warnings[key];
-  next[key]={eta,count:(old?.count||0)+1,safe:0,visible:!!old?.visible||eta<.9||old?.count>=1};
+  // 同一步内反复点击只算一次预测，灯号不能靠连点提前触发。
+  const count=(old?.count||0)+Number(!old||elapsed>0||old.tick!==s.tick);
+  next[key]={eta,count,tick:s.tick,safe:0,visible:!!old?.visible||eta<.9||count>=2};
   if(next[key].visible&&!old?.visible)note(s,'alert');
  }
  for(const [key,w] of Object.entries(s.warnings)){
@@ -575,28 +661,31 @@ function warn(s,hits,elapsed){
  s.warnings=next;
 }
 function predict(s,elapsed=0){
- const hits={};
+ const hits={},horizon=has(s,3)?4:2.5;
  if(s.trains.length>=2){
-  const p={...s,ghost:true,trains:s.trains.map(t=>({...t,path:t.path.slice()})),schedule:s.schedule.map(f=>({...f})),junctions:{}};
-  for(const [id,j] of Object.entries(s.junctions))p.junctions[id]={...j,occupants:j.occupants.slice()};
-  for(let i=1;i<=(has(s,3)?80:50);i++){
+  // 只推演已上线列车。预测移除碰撞组时也必须释放其占用，否则会留下幽灵锁。
+  const p={...s,ghost:true,pairs:[],trains:s.trains.map(t=>({...t,path:t.path.slice()})),schedule:[],junctions:{}};
+  for(const id of s.g.junctions){
+   const j=s.junctions[id];p.junctions[id]={...j,occupants:j.occupants.slice()};
+  }
+  for(let i=1;i<=horizon*20&&p.trains.length>=2;i++){
    p.time=s.time+i/20;
-   const pair=physics(p,.05);
-   if(!pair)continue;
-   const key=pair.join('/');
-   hits[key]=i/20;
-   const [a,b]=pair.map(id=>s.trains.find(t=>t.id===id));
-   if(a&&b&&hits[key]<1.8&&(s.auto||s.mode===3||s.shields||protectedPair(s,a,b))){
-    const hold=a.path.at(-1).id===b.path.at(-1).id?
-      (a.s-a.path.at(-1).start<b.s-b.path.at(-1).start?a:b):(a.s/Math.max(1,a.v)<b.s/Math.max(1,b.v)?a:b);
-    if(hold.hold<=s.time){
-     hold.hold=s.time+2.1;
-     if(!s.auto&&s.mode!==3&&!protectedPair(s,a,b))s.shields--;
-     note(s,'alert','感应保护 · 自动让行');
+   physics(p,.05);
+   for(const pair of p.pairs){
+    const key=pair.join('/');
+    hits[key]=i/20;
+    const [a,b]=pair.map(id=>s.trains.find(t=>t.id===id));
+    if(a&&b&&hits[key]<1.8&&(s.auto||s.mode===3||s.shields||protectedPair(s,a,b))){
+     const hold=a.path.at(-1).id===b.path.at(-1).id?
+       (a.s-a.path.at(-1).start<b.s-b.path.at(-1).start?a:b):(a.s/Math.max(1,a.v)<b.s/Math.max(1,b.v)?a:b);
+     if(hold.hold<=s.time){
+      hold.hold=s.time+2.1;
+      if(!s.auto&&s.mode!==3&&!protectedPair(s,a,b))s.shields--;
+      note(s,'alert','感应保护 · 自动让行');
+     }
     }
    }
-   p.trains=p.trains.filter(t=>!pair.includes(t.id));
-   if(p.trains.length<2)break;
+   p.pairs.length=0;
   }
  }
  warn(s,hits,elapsed);
@@ -625,7 +714,7 @@ function control(s,op,id){
    s.last={tick:s.tick,id,op,value};
    if(active(s,5))j.pending={at:s.time+1,red};
    else{j.red=red;j.pending=null}
-   const passed=s.trains.some(t=>t.committed&&s.g.rails[t.path.at(-1).id].to===id);
+   const passed=s.trains.some(t=>t.committed&&s.g.arcs[t.path.at(-1).id].end.node===id||s.g.arcs[t.pass]?.end.node===id);
    note(s,'signal',j.pending?'雾中继电 · 1 秒后生效':red?(passed?'已授权列车通过 · 后车停车':'红灯 · 进路停车'):'绿灯 · 放行');
   }else return false;
  }
@@ -633,7 +722,7 @@ function control(s,op,id){
 }
 function setBranch(j,value){
  if(j.occupants.length)j.queuedBranch=value===j.activeBranch?null:value;
- else{j.activeBranch=value;j.queuedBranch=null}
+ else{j.activeBranch=value;j.queuedBranch=null;j.manual=true}
 }
 function finishDay(s,auto=false){
  s.auto=auto;
@@ -645,7 +734,7 @@ function finishDay(s,auto=false){
    for(const [id,j] of Object.entries(s.junctions)){
     j.red=false;j.pending=null;
     if(j.occupants.length)continue;
-    const next=s.trains.filter(t=>s.g.rails[t.path.at(-1).id].to===id)
+    const next=s.trains.filter(t=>s.g.arcs[t.path.at(-1).id].end.node===id)
      .sort((a,b)=>a.due-b.due)[0];
     if(next)j.activeBranch=Math.max(0,toward(s.g,id,next.dest));
    }
@@ -666,15 +755,18 @@ function purchase(s,i){
 function step(s,inputs=[],dt=DT){
  for(const [op,id] of inputs)control(s,op,id);
  if(s.stage!=='play'||dt===0)return s;
+ if(dt!==DT)throw new RangeError('物理步长必须为 1/120 秒');
  s.tick++;s.time=s.tick*DT;
  physics(s,dt);
  if(s.tick%12===0)predict(s,.1);
  if(s.time>=DAY&&s.stage==='play')finishDay(s);
  return s;
 }
-function frame(s,clock,seconds,speed=1){
+function frame(s,clock,seconds,speed=1,inputs){
  clock.rest+=clamp(seconds,0,.25)*speed;
- while(clock.rest+1e-10>=DT&&s.stage==='play'){step(s);clock.rest-=DT}
+ while(clock.rest+1e-10>=DT&&s.stage==='play'){
+  step(s,inputs?.get(s.tick));clock.rest-=DT;
+ }
  if(s.stage!=='play'||clock.rest<0)clock.rest=0;
  return clock.rest/DT;
 }
@@ -691,12 +783,13 @@ function restore(c){
  let i=0;
  for(let tick=0;tick<=c.tick;tick++){
   while(c.log[i]?.[0]===tick){
-   const [,op,id]=c.log[i++];control(s,op,id);
+   const [,op,id]=c.log[i++];if(!control(s,op,id))return null;
   }
   if(tick<c.tick)step(s);
  }
- if(c.auto&&s.stage==='failure')finishDay(s,true);
- for(const id of c.bought)purchase(s,id);
+ if(s.tick!==c.tick||c.auto&&s.stage!=='failure')return null;
+ if(c.auto)finishDay(s,true);
+ for(const id of c.bought)if(!purchase(s,id))return null;
  s.notes=[];return s;
 }
 function record(p,s){
@@ -715,7 +808,7 @@ function validDispatch(p){
  const num=(v,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
  const flag=v=>typeof v==='boolean';
  const unique=(v,test)=>Array.isArray(v)&&v.every(test)&&new Set(v).size===v.length;
- const date=k=>typeof k==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(k)&&Number.isFinite(Date.parse(k));
+ const date=k=>typeof k==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(k)&&Number.isFinite(Date.parse(k))&&new Date(k).toISOString().slice(0,10)===k;
  if(!keys(p,'settings records daily seen checkpoint')||!keys(p.settings,'sound music fancy fps')||
    ![p.settings.sound,p.settings.fancy,p.settings.fps].every(flag)||!num(p.settings.music,2)||
    !Array.isArray(p.records)||p.records.length!==3||!p.records.every(r=>keys(r,'rate days cash clear')&&num(r.rate,100)&&num(r.days)&&num(r.cash)&&flag(r.clear))||
@@ -725,10 +818,21 @@ function validDispatch(p){
  if(c===null)return true;
  if(!keys(c,'base tick log auto bought')||!num(c.tick,8640)||!flag(c.auto)||!Array.isArray(c.log)||c.log.length>6000)return false;
  const b=c.base;
- return keys(b,'map mode seed date day cash lamps people total good combo built')&&num(b.map,2)&&num(b.mode,3)&&num(b.seed,4294967295)&&
+ if(!keys(b,'map mode seed date day cash lamps people total good combo built')||!Array.isArray(b.built)||!Array.isArray(c.bought))return false;
+ if(b.day===1&&b.built.length||c.auto&&c.tick===0||!c.auto&&c.bought.length&&c.tick!==8640||
+    b.mode===2&&b.day!==1||b.mode===0&&b.day>7||
+    (b.mode===2||b.mode===0&&b.day===7)&&c.bought.length)return false;
+ let last=-Infinity;
+ for(const entry of c.log){
+  if(!Array.isArray(entry)||entry.length!==3||!num(entry[0],c.tick))return false;
+  const [tick,op]=entry;
+  if(tick===8640||op==='undo'&&tick-last>600||op==='wave'&&!b.built.includes(b.map?7:6))return false;
+  last=op==='undo'||op==='wave'?-Infinity:tick;
+ }
+ return num(b.map,2)&&num(b.mode,3)&&num(b.seed,4294967295)&&
   (b.mode===2?date(b.date):b.date==='')&&num(b.day)&&b.day>0&&num(b.lamps,3)&&b.lamps>0&&
   [b.cash,b.people,b.total,b.good,b.combo].every(x=>num(x))&&b.good<=b.total&&b.combo<=b.good&&
-  Array.isArray(b.built)&&Array.isArray(c.bought)&&unique([...b.built,...c.bought],x=>num(x,b.map?9:8))&&
+  unique([...b.built,...c.bought],x=>num(x,b.map?9:8))&&
   c.log.every((v,i)=>Array.isArray(v)&&v.length===3&&num(v[0],c.tick)&&(!i||v[0]>=c.log[i-1][0])&&
    (['switch','signal'].includes(v[1])?typeof v[2]==='string'&&/^J(?:\d|10)$/.test(v[2])&&+v[2].slice(1)<[6,9,11][b.map]:['undo','wave'].includes(v[1])&&v[2]===''));
 }
@@ -760,16 +864,30 @@ for(const el of document.querySelectorAll('[data-i]'))el.insertAdjacentHTML('aft
 for(const el of document.querySelectorAll('button[title]'))el.setAttribute('aria-label',el.title);
 if(location.protocol!=='file:')$('lobby').href='/';
 const key='morning_dispatch_save_v1',themeKey='wingel_game_lobby_theme';
-let data=profile(),theme='sage',stored=true;
+let data=profile(),theme='sage',stored=true,rawSave=null,saveIssue='';
 try{
- const v=JSON.parse(localStorage.getItem(key));
- if(validDispatch(v))data=v;
+ rawSave=localStorage.getItem(key);
+ if(rawSave!==null){
+  const v=JSON.parse(rawSave);
+  if(validDispatch(v))data=v;
+  else saveIssue='存档异常，已保留原件 · 选择新任务可替换';
+ }
  theme=localStorage.getItem(themeKey)||theme;
-}catch{stored=false}
+}catch{
+ stored=false;
+ if(rawSave!==null)saveIssue='存档异常，已保留原件 · 选择新任务可替换';
+}
 const settings=data.settings;
 let s=data.checkpoint?restore(data.checkpoint):initial(0,0,0);
+if(!s){
+ saveIssue='断点无法重演，已保留原件 · 选择新任务可替换';
+ s=initial(0,0,0);
+}
 let paused=!!data.checkpoint,speed=1,clock={rest:0},last=0,dirty=true,popup='',endNotice=0,screen='',particles=[];
 const paper=document.createElement('canvas'),map=$('map'),ctx=map.getContext('2d'),bg=paper.getContext('2d');
+const board=document.createElement('canvas'),surface=board.getContext('2d');
+board.setAttribute('aria-hidden','true');map.before(board);
+let grain,boardKey='',lastHUD=-1,stillTick=-1;
 let W,H,dpr,scale,cx,cy,vertical,zoom=1,panX=0,panY=0,cycle=0;
 const palettes={
  sage:['#f4efe5','#fffaf0','#393b35','#777261','#c5d9d6','#91b6b4',['#6d9178','#62849e','#c66e5c','#c59a4b'],['#e9cebe','#e2d6b5','#d7d4c5','#c6d1ad']],
@@ -786,6 +904,12 @@ function setTheme(name){
 }
 setTheme(theme);
 const tau=Math.PI*2;
+const waterways=[
+ [[318,-550],[380,84],[312,118],[573,169]],
+ [[573,169],[831,218],[645,400],[916,527]],
+ [[916,527],[1076,601],[925,799],[1185,1200]]
+].map(curve=>curve.map(([x,y])=>point(x,y)));
+const waterline=waterways.flatMap(p=>Array.from({length:161},(_,i)=>bezier(p,i/160)));
 function pen(c,color,w=1,dash=[]){c.strokeStyle=color;c.lineWidth=w;c.setLineDash(dash);c.stroke();c.setLineDash([])}
 function fill(c,color){c.fillStyle=color;c.fill()}
 function line(c,x,y,X,Y,color,w=1,dash=[]){c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);pen(c,color,w,dash)}
@@ -811,8 +935,9 @@ function layout(){
  const available=vertical?Math.min(W/640,(H-290)/1190):Math.min(W/1240,H/(H<500?765:700));
  scale=Math.max(.43,available)*zoom;
  cx=W/2+panX;cy=H/2+panY+(vertical?0:H<500?-4:0);
- for(const c of [map,paper]){
-  c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);
+ for(const c of [map,board,paper]){
+  if(c.width!==Math.round(W*dpr))c.width=Math.round(W*dpr);
+  if(c.height!==Math.round(H*dpr))c.height=Math.round(H*dpr);
   c.style.width=W+'px';c.style.height=H+'px';
  }
  dirty=true;
@@ -868,8 +993,8 @@ function districts(c){
 function river(c,offset,width){
  c.save();c.translate(offset,0);
  const draw=()=>{
-  c.beginPath();c.moveTo(318,-550);c.bezierCurveTo(380,84,312,118,573,169);
-  c.bezierCurveTo(831,218,645,400,916,527);c.bezierCurveTo(1076,601,925,799,1185,1200);
+  c.beginPath();c.moveTo(waterways[0][0].x,waterways[0][0].y);
+  for(const [,a,b,d] of waterways)c.bezierCurveTo(a.x,a.y,b.x,b.y,d.x,d.y);
  };
  draw();pen(c,bank,width+2);pen(c,water,width);
  for(let i=0;i<6;i++){
@@ -877,12 +1002,49 @@ function river(c,offset,width){
  }
  c.restore();
 }
-function track(c,r){
- if(r.bridge){
-  path(c,r);pen(c,muted,22);pen(c,cream,19);
-  c.save();c.lineCap='butt';pen(c,muted+'99',26,[3,34]);c.restore();
-  pen(c,cream,16);
+// 桥面只在实际跨水的区间铺设，避免整段铁路像高架。桥墩、护栏均留在静态层。
+const spansByRail=new WeakMap();
+function bridgeSpans(r){
+ if(spansByRail.has(r))return spansByRail.get(r);
+ const sections=[],radius=(s.map===2?16:25)+7;
+ let span;
+ for(let d=0;d<=r.L;d+=4*M){
+  const p=sample(s.g.arcs[r.id],d),x=p.x/M,y=p.y/M;
+  if(!waterline.some(q=>Math.abs(q.y-y)<radius&&
+    ((q.x-x)**2+(q.y-y)**2<radius**2||s.map===1&&(q.x-356-x)**2+(q.y-y)**2<23**2))){
+   span=null;continue;
+  }
+  if(!span)sections.push(span=[]);
+  span.push(p);
  }
+ spansByRail.set(r,sections);
+ return sections;
+}
+function bridge(c,r){
+ const second=r.id==='J2J3b',steel=second?(night?'#ffc782':'#936134'):(night?'#91afbd':'#526a70');
+ for(const span of bridgeSpans(r)){
+  if(span.length<4)continue;
+  const edge=offset=>{
+   c.beginPath();
+   for(const p of span)c.lineTo(p.x/M-p.dy*offset,p.y/M+p.dx*offset);
+  };
+  c.save();c.lineCap='butt';
+  for(let i=2;i<span.length;i+=8){
+   c.save();atRail(c,span[i]);
+   rect(c,-2,-10,9,30,3,'#142c3c40');
+   rect(c,-3,-14,6,28,2,steel);
+   rect(c,-2,-13,3,26,1,cream);
+   c.restore();
+  }
+  edge(0);pen(c,steel,21);pen(c,cream,18);
+  for(const side of [-1,1]){
+   edge(side*8);pen(c,steel,1.3);pen(c,steel,4,[1.6,6]);
+   if(second){edge(side*9.4);pen(c,'#edbb68',1.4)}
+  }
+  c.restore();
+ }
+}
+function track(c,r){
  path(c,r);
  const col=colors[r.color];
  if(night){pen(c,col+'19',22);pen(c,col+'28',16)}
@@ -915,6 +1077,7 @@ function backdrop(){
   }
  }
  c.save();world(c);
+ for(const r of Object.values(s.g.rails))bridge(c,r);
  for(const r of Object.values(s.g.rails))track(c,r);
  if(!vertical&&s.map===0){
   line(c,475,341,550,322,muted,.9);
@@ -933,15 +1096,16 @@ function backdrop(){
  }
  c.restore();c.restore();
  rect(c,pad,pad,W-2*pad,H-2*pad,0,null,muted+'99',1.4);
- if(settings.fancy){
+ if(settings.fancy&&!grain){
   const tile=document.createElement('canvas');tile.width=tile.height=168;
   const t=tile.getContext('2d'),img=t.createImageData(168,168),rng=random(352);
   for(let i=0;i<img.data.length;i+=4){
    const v=rng()<.5?255:25;
    img.data[i]=img.data[i+1]=img.data[i+2]=v;img.data[i+3]=rng()*8;
   }
-  t.putImageData(img,0,0);c.fillStyle=c.createPattern(tile,'repeat');c.fillRect(0,0,W,H);
+  t.putImageData(img,0,0);grain=c.createPattern(tile,'repeat');
  }
+ if(settings.fancy){c.fillStyle=grain;c.fillRect(0,0,W,H)}
  dirty=false;
 }
 function shape(c,i,x,y,r,col,outline,w=2){
@@ -962,7 +1126,7 @@ function station(c,n,entry=false){
  const color=entry?muted:colors[i%4];
  shape(c,entry?0:i,0,0,entry?8:12,cream,ink,2.4);
  if(!entry)shape(c,i,0,0,5,color);
- const left=vertical?(entry?i===0:p.x>W*.55):(!entry&&(n.x/M>1030||n.id==='T4'||n.id==='T5'&&s.map)),align=left?'right':'left';
+ const left=vertical?(entry?i===0:i!==4&&i!==3&&p.x>W*.55):(!entry&&(n.x/M>1030||n.id==='T4'||n.id==='T5'&&s.map)),align=left?'right':'left';
  const x=left?-17:17,y=vertical?(entry&&i===4?-32:entry&&i===2?-23:-8):n.y/M>510?(i===4?11:-14):24;
  label(c,n.name,x,y,15,ink,align,false,true,4);
  label(c,n.en,x,y+15,10.5,ink,align,true,false,3);
@@ -978,28 +1142,33 @@ function train(c,t,alpha){
   const a=cars[k];
   if(k)line(c,a.x/M,a.y/M,cars[k-1].x/M,cars[k-1].y/M,'#483f36',3);
   c.save();c.translate(a.x/M,a.y/M);c.rotate(a.angle);
-  const w=22/M,h=freight?11:10;
+  const w=22/M,h=freight?13.2:12;
   if(!k){
    const halo=c.createRadialGradient(7,0,1,10,0,16);
    halo.addColorStop(0,'#ffdf84e0');halo.addColorStop(1,'#ffe99900');dot(c,10,0,16,halo);
   }
   rect(c,-w/2+.5,-h/2+2,w,h,2,'#35291955');
   rect(c,-w/2,-h/2,w,h,!k?[2,t.type==='express'?5:3,3,2]:2,paint,'#313b38',1.2);
-  line(c,-5,-3.6,4,-3.6,'#fff9de96',1);
+  line(c,-5,-4.5,4,-4.5,'#fff9decc',1);
   if(freight&&k){
    rect(c,-5,-3,10,6,.5,'#5a5147');
    for(let j=-4;j<6;j+=3)line(c,j,-2,j,2,'#ae9774',1);
   }else{
-   for(let j=-5;j<4;j+=3)rect(c,j,-2.1,2.1,3,.5,night?'#ffe9aa':'#e9eae1');
-   line(c,-5,2.8,4,2.8,'#36454f',.85);
-   if(t.type==='express')line(c,-6,1.7,5,1.7,'#fff9de',1);
+   rect(c,-5.7,-2.8,k?11.4:8.2,5.3,1,'#293f48');
+   for(let j=-5;j<(k?5:2);j+=2.8)rect(c,j,-2,1.9,3.3,.4,night?'#ffe49b':'#f5fcff');
+   line(c,-5,3.8,4,3.8,t.type==='express'?'#ffdf89':'#fff6d9',1.3);
   }
-  if(!k){rect(c,4,-3,1.8,6,1,'#314253');dot(c,6.7,0,1.7,'#fff6ac')}
+  if(!k){
+   rect(c,2.3,-4.5,3.9,9,[1,3,3,1],'#fff0c2');
+   rect(c,3,-3.5,2.3,7,1,'#223948');
+   dot(c,6.5,-2,1.15,'#fffcc1');dot(c,6.5,2,1.15,'#fffcc1');
+  }
   c.restore();
  }
  const head=cars[0],x=head.x/M,y=head.y/M,unit=clamp(1/scale,.88,1.55);
  c.save();c.translate(x,y);if(vertical)c.rotate(Math.PI/2);c.scale(unit,unit);
- line(c,0,-6,0,-15,ink,1);shape(c,i,0,-20,7,col,cream,2.5);
+ line(c,0,-6,0,-15,ink,1);
+ shape(c,i,.7,-18.5,7.8,'#18252b45');shape(c,i,0,-20,7,col,'#fff',1.25);
  if(has(s,3)||t.type==='vip')label(c,t.type==='vip'?'VIP':'#'+t.id,11,-20,11,ink,'left',true,true,3);
  c.restore();
  if(settings.fancy&&t.v>0&&t.v<vehicles[t.type][2]*.73&&particles.length<32&&cycle%4===0&&!paused)
@@ -1009,6 +1178,7 @@ const signalOffsets=[[-53,-22],[-44,35],[-31,-57],[-51,-26],[-52,28],[-48,36],[-
 // 缩小时先为道岔预留点击区域，再在附近为每盏灯寻找独立的 44px 方形热区。
 let signalLayout={};
 function positionSignals(){
+ signalLayout={};
  const taken=s.g.junctions.map(id=>point(s.g.nodes[id].x/M,s.g.nodes[id].y/M));
  const gap=44.1/scale;
  for(const id of s.g.junctions){
@@ -1027,18 +1197,18 @@ function positionSignals(){
  }
 }
 function signalPos(n){return signalLayout[n.id]}
-function arrow(c,angle,color,dashed){
+function arrow(c,angle,color){
  c.save();c.rotate(angle);
- const d=dashed?[3,3]:[];
- line(c,dashed?12:-6,0,dashed?39:7,0,color,2.7,d);
- const x=dashed?39:7;
- line(c,x-6,-5,x,0,color,2.7,d);line(c,x-6,5,x,0,color,2.7,d);c.restore();
+ line(c,-6,0,7,0,color,2.7);
+ line(c,1,-5,7,0,color,2.7);line(c,1,5,7,0,color,2.7);c.restore();
 }
+// 各出口在接缝共切，箭头取出岔后白色导线中段的切向。
+function exitTangent(a){return sample(a,Math.min(72,a.L*.4))}
 function device(c,id,danger){
  const j=s.junctions[id],n=s.g.nodes[id],x=n.x/M,y=n.y/M,signal=signalPos(n);
  const angle=b=>{
-  const a=s.g.arcs[n.out[b]],p=sample(a,Math.min(90,a.L*.55));
-  return Math.atan2(p.y-n.y,p.x-n.x);
+  const p=exitTangent(s.g.arcs[n.out[b]]);
+  return Math.atan2(p.dy,p.dx);
  };
  const u=clamp(1/scale,.9,1.6);
  line(c,x,y,signal.x,signal.y,muted+'a5',1,[3,4]);
@@ -1047,8 +1217,8 @@ function device(c,id,danger){
  ['#fff1bb','#cd9f56','#f5d99a','#b68442'].forEach((col,i)=>brass.addColorStop(i/3,col));
  if(j.occupants.length)dot(c,0,0,16,'#ecae4045','#e9a530',2);
  dot(c,1,2,12,'#70512555');dot(c,0,0,11.7,brass,'#715435',1.5);dot(c,0,0,9.5,null,'#fff5cc',.9);
- arrow(c,angle(j.activeBranch),'#583f22',false);
- if(j.queuedBranch!==null)arrow(c,angle(j.queuedBranch),night?'#ffd47e':'#ae5607',true);
+ arrow(c,angle(j.activeBranch),'#583f22');
+
  c.restore();
  c.save();c.translate(signal.x,signal.y);c.scale(u,u);
  const amber=danger||!!j.pending||j.queuedBranch!==null;
@@ -1061,18 +1231,29 @@ function device(c,id,danger){
  }
  c.restore();
 }
-function render(alpha=1){
- if(dirty)backdrop();
- const c=ctx;c.setTransform(1,0,0,1,0,0);c.drawImage(paper,0,0);view(c);cycle++;
- const danger=new Set();
+function approach(c,a){
+ c.beginPath();
+ for(let i=0;i<=22;i++){
+  const p=sample(a,i*Math.min(a.L*.85,155)/22);c.lineTo(p.x/M,p.y/M);
+ }
+}
+// 地形纸张离屏缓存。道岔、车站和灯位仅在其显示状态变化时重合成，逐帧只清动态层。
+function drawBoard(key,danger){
+ boardKey=key;
+ const c=surface;c.setTransform(1,0,0,1,0,0);c.drawImage(paper,0,0);view(c);
  c.save();world(c);
- for(const [id,j] of Object.entries(s.junctions)){
-  const n=s.g.nodes[id],a=s.g.arcs[n.out[j.activeBranch]];
-  c.beginPath();c.moveTo(n.x/M,n.y/M);
-  for(let i=0;i<=16;i++){
-   const p=sample(a,i*Math.min(a.L*.8,130)/16);c.lineTo(p.x/M,p.y/M);
+ for(const id of s.g.junctions){
+  const j=s.junctions[id],n=s.g.nodes[id],a=s.g.arcs[n.out[j.activeBranch]];
+  for(const rid of n.out)if(rid!==a.id){
+   approach(c,s.g.arcs[rid]);pen(c,base+'54',11);
   }
-  pen(c,colors[a.rail.color]+'58',14);pen(c,night?'#ffffe9':'#fffdf1',2.3,[7,5]);
+  approach(c,a);pen(c,colors[a.rail.color]+'77',14);pen(c,'#fffef0',2.5,[7,5]);
+  if(j.queuedBranch!==null){
+   const pending=s.g.arcs[n.out[j.queuedBranch]];
+   approach(c,pending);pen(c,night?'#ffd47e':'#b45409',3.2,[3,6]);
+   c.save();atRail(c,exitTangent(pending));
+   line(c,-4,-5,2,0,'#b45409',2.6);line(c,-4,5,2,0,'#b45409',2.6);c.restore();
+  }
   if(j.red)for(const rid of n.incoming){
    const a=s.g.arcs[rid];c.save();atRail(c,sample(a,a.L-CLEAR-18));line(c,0,-8,0,8,'#d55d49',3);c.restore();
   }
@@ -1083,19 +1264,44 @@ function render(alpha=1){
    if(e.kind===2&&s.time>=e.start){const p=sample(s.g.arcs[r.id],r.L/2);label(c,'×',p.x/M,p.y/M,30,'#ce6229','center',false,true,4)}
   }
  }
+ for(const id of s.g.junctions)device(c,id,danger.has(id));
+ c.restore();
+ for(const id of s.g.entries)station(c,s.g.nodes[id],true);
+ for(const id of s.g.stations)station(c,s.g.nodes[id]);
+}
+const danger=new Set();
+function render(alpha=1){
+ danger.clear();
+ for(const key in s.warnings)if(s.warnings[key].visible){
+  for(const id of key.split('/')){
+   const t=s.trains.find(t=>t.id===+id);
+   if(t)danger.add(s.g.arcs[t.path.at(-1).id].end.node);
+  }
+ }
+ let key=String(Math.floor(s.time/5));
+ for(const e of s.incidents)key+=s.time<e.start-5?'_':s.time<e.start?'!':s.time<e.end?'*':'-';
+ for(const id of s.g.junctions){
+  const j=s.junctions[id];
+  // 两组三位出口编号（预切的零表示未排队），后接四个灯位和锁定标志。
+  key+=String.fromCharCode(j.activeBranch|((j.queuedBranch??-1)+1)<<3|
+    (j.red?64:0)|(j.pending?128:0)|(j.occupants.length?256:0)|(danger.has(id)?512:0));
+ }
+ const refresh=dirty||key!==boardKey;
+ if(dirty)backdrop();
+ if(refresh)drawBoard(key,danger);
+ const c=ctx;view(c);c.clearRect(0,0,W,H);cycle++;
+ c.save();world(c);
  for(const t of s.trains)train(c,t,alpha);
- for(const [key,w] of Object.entries(s.warnings))if(w.visible){
+ for(const key in s.warnings)if(s.warnings[key].visible){
   const [a,b]=key.split('/').map(id=>s.trains.find(t=>t.id===+id));
   if(!a||!b)continue;
-  for(const t of [a,b])danger.add(s.g.rails[t.path.at(-1).id].to);
   const A=routePoint(s.g,a),B=routePoint(s.g,b);
   line(c,A.x/M,A.y/M,B.x/M,B.y/M,'#e19a21',3,[6,6]);
  }
- for(const id of s.g.junctions)device(c,id,danger.has(id));
- particles=particles.filter(p=>s.time-p.born<.55);
+ for(const id of s.g.junctions)if(s.junctions[id].occupants.length)device(c,id,danger.has(id));
+ if(particles.length)particles=particles.filter(p=>s.time-p.born<.55);
  for(const p of particles){const t=s.time-p.born;dot(c,p.x-t*15,p.y-t*10,1+t*5,cream+'88')}
  c.restore();
- for(const id of [...s.g.entries,...s.g.stations])station(c,s.g.nodes[id],id[0]==='I');
  if(active(s,1)&&settings.fancy)for(let i=0;i<145;i++){
   const x=(i*317+s.time*70)%W,y=(i*113+s.time*380)%H;
   line(c,x,y,x+2,y+10,bank+'b0',1);
@@ -1104,7 +1310,8 @@ function render(alpha=1){
   const fog=c.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,Math.hypot(W,H)/2);
   fog.addColorStop(0,cream+'00');fog.addColorStop(1,cream+'e0');c.fillStyle=fog;c.fillRect(0,0,W,H);
  }
- hud();
+ const bucket=Math.floor(s.tick/12);
+ if(refresh||changed||paused||bucket!==lastHUD||s.stage!=='play'){hud();lastHUD=bucket}
 }
 
 // 屏幕、音频与本机存储均位于模拟边界之外。
@@ -1144,13 +1351,36 @@ function melody(){
  nextBeat=audioCtx.currentTime+(fast?.34:.64);beat++;
 }
 function save(){
+ if(saveIssue)return;
  record(data,s);
- try{localStorage.setItem(key,JSON.stringify(data));stored=true}catch{stored=false}
+ try{
+  if(localStorage.getItem(key)!==rawSave){
+   saveIssue='其他页面已更新存档 · 刷新以载入';
+   paused=true;changed=true;return;
+  }
+  const value=JSON.stringify(data);
+  if(value!==rawSave)localStorage.setItem(key,value);
+  rawSave=value;stored=true;
+ }catch{stored=false}
 }
 function notice(msg,seconds=2.5){
  popup=msg;endNotice=performance.now()+seconds*1000;changed=true;
 }
 function text(id,content){if($(id).textContent!==String(content))$(id).textContent=content}
+let tip=rawSave===null;
+function dismissTip(){
+ if(!tip||$('notice').classList.contains('fading'))return;
+ if(!$('notice').classList.contains('tip')){tip=false;return}
+ $('notice').classList.add('fading');
+ setTimeout(()=>{
+  tip=false;
+  const el=$('notice');
+  if(el.classList.contains('tip')){el.textContent='';el.classList.remove('tip')}
+  el.classList.remove('fading');
+ },430);
+}
+$('notice').onclick=dismissTip;
+if(tip)setTimeout(dismissTip,4800);
 function hud(){
  const minute=480+Math.floor(s.time*10),pad=v=>String(v).padStart(2,'0');
  text('clock',pad(Math.floor(minute/60))+':'+pad(minute%60));
@@ -1179,7 +1409,10 @@ function hud(){
  const tips=['客流与票款增加','桥面湿滑','蓝桥封闭，请绕行','优先放行','桥面限速','控灯延迟 1 秒'];
  text('ticker',e?events[e.kind]+' · '+(s.time<e.start?Math.ceil(e.start-s.time)+' 秒后':tips[e.kind]):s.time>62&&s.stage==='play'?'日终倒计时 '+Math.ceil(DAY-s.time)+' 秒':'');
  const warning=imminent.length?'⚠ 进路冲突 · '+Math.min(...imminent.map(w=>w.eta)).toFixed(1)+' 秒':'';
- text('notice',warning||(!stored?'本机存储不可用':performance.now()<endNotice?popup:paused?'已暂停 · 可预切道岔、控制信号':s.time<8?'车头图形对应终点 · 点黄铜箭头切岔，点灯让行':''));
+ const status=warning||saveIssue||(!stored?'本机存储不可用':performance.now()<endNotice?popup:paused?'已暂停 · 可预切道岔、控制信号':'');
+ const showTip=tip&&!status&&zoom===1&&s.stage==='play';
+ $('notice').classList.toggle('tip',showTip);
+ text('notice',status||(showTip?'车头图形对应终点 · 点黄铜箭头切岔，点灯让行':''));
  $('notice').classList.toggle('warn',!!warning);
 }
 function changeZoom(z,x=W/2,y=H/2){
@@ -1199,7 +1432,10 @@ function targets(){
  });
 }
 function command(op,id){
- if(control(s,op,id))save();
+ if(control(s,op,id)){
+  if(op==='switch')dismissTip();
+  save();
+ }
 }
 function hit(x,y){
  const list=targets().filter(p=>Math.abs(x-p.x)<=22&&Math.abs(y-p.y)<=22).sort((a,b)=>dist(a,{x,y})-dist(b,{x,y}));
@@ -1284,7 +1520,7 @@ function openScreen(name){
     return `<button data-action="buy${i}" ${!shop||done||s.cash<cost?'disabled':''}><span>${label}<small>${hint}</small></span><strong>${done?'已建':'¥'+cost}</strong></button>`;
    });
    if(!shop)html+='<h3>运行中 · 日终可修建</h3>'+s.trains.map(t=>{
-    const n=s.g.nodes[s.g.rails[t.path.at(-1).id].to],b=toward(s.g,n.id,t.dest);
+    const n=s.g.nodes[s.g.arcs[t.path.at(-1).id].end.node],b=toward(s.g,n.id,t.dest);
     return `<p>#${t.id}　${vehicles[t.type][0]} → ${s.g.nodes[t.dest].name}　${n.out.length?(b<0?'需改站接驳':n.id+' 第 '+(b+1)+' 出口'):'即将抵达'}</p>`;
    }).join('');
    const cut=plans[s.map].length;
@@ -1301,10 +1537,17 @@ function closePanel(){
  if(s.stage!=='play')openScreen(s.stage);
 }
 function newGame(m,mode,seed,date){
+ if(saveIssue){
+  // 同一标签页中的坏档可以显式重开。外部刚导入的完整档须先刷新，不能用旧内存覆盖。
+  try{
+   if(localStorage.getItem(key)!==rawSave){location.reload();return}
+   saveIssue='';
+  }catch{stored=false}
+ }
  s=initial(m,mode,seed,date);resetView();
 }
 function resetView(){
- paused=false;speed=1;clock.rest=0;last=0;particles=[];popup='';fit();closePanel();save();render();
+ tip=false;paused=false;speed=1;clock.rest=0;last=0;particles=[];popup='';fit();closePanel();save();render();
 }
 function choose(){chosenMap=s.map;chosenMode=s.mode;openScreen('choose')}
 $('mode').onclick=$('choose').onclick=choose;
@@ -1348,6 +1591,7 @@ function reportPNG(){
  line(c,80,214,920,214,muted,2);
  c.save();c.beginPath();c.rect(62,240,876,440);c.clip();c.translate(48,195);c.scale(.71,.71);
  districts(c);river(c,0,50);if(s.map===1)river(c,-356,32);
+ for(const r of Object.values(s.g.rails))bridge(c,r);
  for(const r of Object.values(s.g.rails))track(c,r);
  if(!vertical&&s.map===0){
   line(c,540,351,567,321,muted,1);
@@ -1387,12 +1631,15 @@ function loop(now){
  if(run){
   alpha=frame(s,clock,elapsed,speed);melody();
   if(Math.abs(s.tick-savedTick)>360){save();savedTick=s.tick}
-  if(s.stage!=='play'){save();openScreen(s.stage)}
+  if(s.stage!=='play'){save();openScreen(s.stage);alpha=1}
  }
- const messages=s.notes.splice(0);
- for(const n of messages){play(n.kind,n.value);if(n.msg)notice(n.msg)}
- if(run||dirty||messages.length||changed||lastDraw<=endNotice&&endNotice<now){
-  render(alpha);lastDraw=now;changed=false;
+ const messages=s.notes.length;
+ for(const n of s.notes){play(n.kind,n.value);if(n.msg)notice(n.msg)}
+ s.notes.length=0;
+ if(popup&&now>=endNotice){popup='';changed=true}
+ if(!run||!elapsed)stillTick=s.tick;
+ if(run||dirty||messages||changed){
+  render(s.tick===stillTick?1:alpha);changed=false;
  }
  frames++;
  if(now-since>500){
@@ -1400,10 +1647,11 @@ function loop(now){
  }
  requestAnimationFrame(loop);
 }
-let lastDraw=0,changed=true;
+let changed=true;
 window.addEventListener('click',()=>{changed=true});
 window.addEventListener('resize',fit);
-window.addEventListener('storage',e=>{if(e.key===themeKey)setTheme(e.newValue)});
+window.addEventListener('storage',e=>{if(e.key===themeKey)setTheme(e.newValue);
+ if(e.key===key||e.key===null)save()});
 window.addEventListener('pointerdown',unlock,{passive:true});
 window.addEventListener('keydown',e=>{
  if(e.code==='Space'&&!panel.open&&!e.repeat&&!e.target.closest('button,a')){e.preventDefault();unlock();$('pause').click()}

@@ -73,7 +73,7 @@ test('full saves round-trip without accessing unrelated keys', () => {
   const target = fixture();
   target.records.prepare(JSON.stringify(data)).restore();
   for (const k of Object.keys(saves)) assert.equal(target.local.get(k), local.get(k));
-  assert.deepEqual(new Set(touched), new Set([...Object.keys(saves), 'jade_dice_rogue_save_v1']));
+  assert.deepEqual(new Set(touched), new Set([...Object.keys(saves), 'jade_dice_rogue_save_v1', 'morning_dispatch_save_v1']));
 });
 
 test('five-key backup and pre-Jade four-key restore preserve the active expedition', () => {
