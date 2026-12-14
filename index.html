@@ -433,6 +433,31 @@ const COVERS = {
       <text x="11" y="38" font-size="20" font-weight="700" fill="#5e7869" font-family="serif">發</text>
     </g>
   </svg>`,
+  dispatch: `<svg viewBox="0 0 260 140" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="railGrid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M0 26V0H26" fill="none" stroke="#978d76" opacity=".36"/></pattern>
+      <linearGradient id="railBrass" x2=".6" y2="1"><stop stop-color="#fff2bb"/><stop offset=".55" stop-color="#c1934f"/><stop offset="1" stop-color="#f6d599"/></linearGradient>
+      <g id="railSwitch"><circle r="7" fill="url(#railBrass)" stroke="#725433"/><path d="M-4 0H4L1-3M4 0 1 3" fill="none" stroke="#584023" stroke-width="1.5"/></g>
+      <g id="railCoach"><rect width="17" height="8" rx="2" fill="#c66e5c" stroke="#453f36"/><path d="M2 3.5H15" stroke="#f8f3de" stroke-width="3" stroke-dasharray="2 1"/></g>
+      <path id="railBlue" d="M-5 105H65C100 105 101 72 127 72S156 28 195 28H265"/>
+      <path id="railGreen" d="M-5 39H65C99 39 95 72 127 72S162 107 201 107H265"/>
+      <path id="railGold" d="M67 105Q127 105 127 72C127 98 142 101 142 145"/>
+    </defs>
+    <rect width="260" height="140" fill="#f5efe3"/>
+    <g fill="#d9dcc3"><rect x="18" y="50" width="36" height="29" rx="5"/><rect x="57" y="52" width="19" height="14" rx="3"/><rect x="94" y="15" width="29" height="23" rx="3"/><rect x="202" y="38" width="26" height="36" rx="5"/></g>
+    <path d="M165 79V55H199V79ZM204 96V79H239V96ZM86 140V120H115V140Z" fill="#e6cfc0"/>
+    <path d="M120-15C120 38 174 6 172 70S228 98 233 155" stroke="#c1d9d7" stroke-width="15" fill="none"/>
+    <rect width="260" height="140" fill="url(#railGrid)"/>
+    <g fill="none" stroke-width="6">
+      <use href="#railBlue" stroke="#62849e"/><use href="#railGreen" stroke="#6d9178"/><use href="#railGold" stroke="#c59a4b"/>
+      <g stroke="#fffaec" stroke-width="2"><use href="#railBlue"/><use href="#railGreen"/><use href="#railGold"/></g>
+    </g>
+    <g stroke="#393b35" stroke-width="2" fill="#fffaf0"><circle cx="23" cy="105" r="7"/><rect x="215" y="21" width="14" height="14" rx="2"/><rect x="210" y="101" width="24" height="12" rx="6"/></g>
+    <use href="#railSwitch" transform="translate(127 72) rotate(-32)"/><use href="#railSwitch" transform="translate(67 105)"/>
+    <use href="#railCoach" x="15" y="35"/><use href="#railCoach" x="33" y="35"/><use href="#railCoach" x="51" y="35"/>
+    <rect x="105" y="43" width="7" height="15" fill="#424742" rx="3"/><circle cx="108.5" cy="53" r="2.4" fill="#9bebac"/>
+    <rect x="5" y="5" width="250" height="130" stroke="#9c947b" fill="none" opacity=".7"/>
+  </svg>`,
   jade: `<svg viewBox="0 0 260 140" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="jadeMat" x2="0" y2="1"><stop stop-color="#e7ecdf"/><stop offset="1" stop-color="#a4baaa"/></linearGradient>
@@ -512,6 +537,17 @@ const GAMES = [
     cover: COVERS.jade,
   },
   {
+    id: 'morning-dispatch',
+    title: '晨曦调度局 · Morning Dispatch',
+    category: 'solo',
+    tags: [{ text: '单机 · 铁路调度' }, { text: '七日远征 · 每日同图', warm: true }],
+    desc: '在微缩铁路图上切换黄铜道岔，用信号灯让列车错峰过桥。经营三座城市，拓建新线，收下一张蓝图调度报告。',
+    route: '/morning-dispatch/',
+    href: 'morning-dispatch/index.html',
+    cta: '开始调度 →',
+    cover: COVERS.dispatch,
+  },
+  {
     id: 'deskpark',
     title: '闲亭 · DeskPark',
     category: 'multi',
@@ -533,7 +569,9 @@ countAll.textContent = String(GAMES.length);
 // 仅处理白名单键。每个游戏的存档是不可拆分的整体，缺少整个键才表示跳过。
 function createLobbyRecords(getStorage) {
   const themeKey = 'wingel_game_lobby_theme';
+  const dispatchKey = 'morning_dispatch_save_v1';
   const games = {
+    'morning-dispatch': { key: dispatchKey, name: '晨曦调度局' },
     tetris: { key: 'tetris_modern_save_v1', name: '方块' },
     minesweeper: { key: 'minesweeper_deluxe_save_v1', name: '扫雷' },
     'brick-rogue': { key: 'brick_rogue_save_v1', name: '弹珠台' },
@@ -723,19 +761,51 @@ function createLobbyRecords(getStorage) {
     (r.phase!=='win'||r.round===8)&&r.score<=r.total&&r.total<=v.highScore&&r.best<=v.bestHand;
   }
 
+  // 与 morning-dispatch/index.html 的断点格式同步。
+  function validDispatch(p){
+   const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+   const keys=(v,names)=>obj(v)&&Object.keys(v).sort().join(' ')===names.split(' ').sort().join(' ');
+   const num=(v,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
+   const flag=v=>typeof v==='boolean';
+   const unique=(v,test)=>Array.isArray(v)&&v.every(test)&&new Set(v).size===v.length;
+   const date=k=>typeof k==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(k)&&Number.isFinite(Date.parse(k));
+   if(!keys(p,'settings records daily seen checkpoint')||!keys(p.settings,'sound music fancy fps')||
+     ![p.settings.sound,p.settings.fancy,p.settings.fps].every(flag)||!num(p.settings.music,2)||
+     !Array.isArray(p.records)||p.records.length!==3||!p.records.every(r=>keys(r,'rate days cash clear')&&num(r.rate,100)&&num(r.days)&&num(r.cash)&&flag(r.clear))||
+     !obj(p.daily)||!Object.entries(p.daily).every(([k,v])=>date(k)&&num(v,100))||
+     !unique(p.seen,v=>['commuter','express','freight','shuttle','vip'].includes(v)))return false;
+   const c=p.checkpoint;
+   if(c===null)return true;
+   if(!keys(c,'base tick log auto bought')||!num(c.tick,8640)||!flag(c.auto)||!Array.isArray(c.log)||c.log.length>6000)return false;
+   const b=c.base;
+   return keys(b,'map mode seed date day cash lamps people total good combo built')&&num(b.map,2)&&num(b.mode,3)&&num(b.seed,4294967295)&&
+    (b.mode===2?date(b.date):b.date==='')&&num(b.day)&&b.day>0&&num(b.lamps,3)&&b.lamps>0&&
+    [b.cash,b.people,b.total,b.good,b.combo].every(x=>num(x))&&b.good<=b.total&&b.combo<=b.good&&
+    Array.isArray(b.built)&&Array.isArray(c.bought)&&unique([...b.built,...c.bought],x=>num(x,b.map?9:8))&&
+    c.log.every((v,i)=>Array.isArray(v)&&v.length===3&&num(v[0],c.tick)&&(!i||v[0]>=c.log[i-1][0])&&
+     (['switch','signal'].includes(v[1])?typeof v[2]==='string'&&/^J(?:\d|10)$/.test(v[2])&&+v[2].slice(1)<[6,9,11][b.map]:['undo','wave'].includes(v[1])&&v[2]===''));
+  }
+
   const checks = {
     [themeKey]: theme, [games.tetris.key]: tetris, [games.minesweeper.key]: minesweeper,
     [games['brick-rogue'].key]: brickRogue,
     [games['jade-dice'].key]: validJade,
+    [dispatchKey]: validDispatch,
   };
   const names = { [themeKey]: '主题' };
   for (const game of Object.values(games)) names[game.key] = game.name;
   const encode = (key, value) => key === themeKey ? value : JSON.stringify(value);
+  let dispatchImported = false;
   function read() {
     const saves = {}, invalid = [];
     for (const [key, check] of Object.entries(checks)) {
       let raw;
-      try { raw = getStorage().getItem(key); }
+      try {
+        const storage = getStorage();
+        // Web Storage 支持具名属性，旧存档没有新增键时可略过。兼容只提供读写方法的导入适配器。
+        if (key === dispatchKey && !dispatchImported && !(key in storage)) continue;
+        raw = storage.getItem(key);
+      }
       catch { return { saves, invalid, denied: true }; }
       if (raw === null) continue;
       try {
@@ -769,6 +839,7 @@ function createLobbyRecords(getStorage) {
         for (const c of changes) {
           if (c.before === c.after) continue;
           storage.setItem(c.key, c.after);
+          if (c.key === dispatchKey) dispatchImported = true;
           written.push(c);
         }
       } catch {
@@ -802,6 +873,15 @@ function describe(id, saves) {
   if (!game) return null;
   const save = saves[game.key];
   if (!save) return null;
+  if (id === 'morning-dispatch') {
+    const best = Math.max(...save.records.map(r => r.rate));
+    const days = Math.max(...save.records.map(r => r.days));
+    const clear = save.records.filter(r => r.clear).length;
+    return {
+      stats: [['最高准点率', best + '%'], ['存活天数', days], ['通关', clear + '/3']],
+      resume: save.checkpoint ? '可续第 ' + save.checkpoint.base.day + ' 日' : '',
+    };
+  }
   if (id === 'jade-dice') return {
     stats: [['最高分', save.highScore.toLocaleString()], ['图鉴', save.discovered.length + '/16']],
     resume: save.checkpoint ? '可续第 ' + save.checkpoint.round + ' 局' : '',

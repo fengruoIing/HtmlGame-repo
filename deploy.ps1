@@ -17,7 +17,7 @@ $items = @(
   'tetris/tetris.html', 'tetris/README.md',
   'minesweeper/index.html', 'minesweeper/README.md',
   'brick-rogue/index.html', 'brick-rogue/README.md', 'brick-rogue/assets/cards',
-  'jade-dice'
+  'jade-dice', 'morning-dispatch'
 )
 $archive = [IO.Path]::GetTempFileName()
 try {

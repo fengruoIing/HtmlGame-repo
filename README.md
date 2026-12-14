@@ -10,6 +10,7 @@ HTML5 小游戏开发工作台，收录离线可玩、开箱即用的网页小�
 | 典藏扫雷 · Minesweeper Deluxe | `minesweeper/` | 莫兰迪玉瓷 / 精装 Win98 双皮肤，内置纯逻辑无猜、星轨提示、六边形蜂窝、无尽爬塔与禅意练习 | [minesweeper/index.html](minesweeper/index.html) |
 | 肉鸽弹珠台 · Brick Rogue | `brick-rogue/` | 复古胡桃木黄铜实体弹珠台美学，16 件可升星遗物、4 项双系黄金羁绊、双首领战、上挑弹反与无尽深渊 | [brick-rogue/index.html](brick-rogue/index.html) |
 | 玉牌骰局 · Jade Dice Rogue | `jade-dice/` | 五骰锁定、翡翠共振、16 件玉佩与刻玉工坊，八局双首领、每日同种子挑战、无尽雅集和 PNG 战报 | [jade-dice/index.html](jade-dice/index.html) |
+| 晨曦调度局 · Morning Dispatch | `morning-dispatch/` | 三张微缩铁路图、七日远征、无尽调度、每日同图、禅意模式与 PNG 调度报告 | [morning-dispatch/index.html](morning-dispatch/index.html) |
 
 ## 目录规范
 
@@ -49,6 +50,7 @@ HtmlGame-repo/
 | 典藏扫雷 | `minesweeper_deluxe_save_v1` | 爬塔最高层、经典与六边形预设难度中不使用提示的最短通关时间。进入时自动恢复进行中的棋盘。 |
 | 肉鸽弹珠台 | `brick_rogue_save_v1` | 历史最高波次、图鉴进度（16 件遗物与 4 项羁绊）。在选台页点「继续上次进度」从波次存档点开始，波内操作不会保留。 |
 | 玉牌骰局 | `jade_dice_rogue_save_v1` | 最高分与图鉴进度（16 件玉佩）。自动续玩当前手或茶坊，保留锁定、改面、每日纪录和货架。导入旧四键备份会保留此存档。 |
+| 晨曦调度局 | `morning_dispatch_save_v1` | 最高准点率、存活天数与通关地图数。自动续玩运行中的班次或日终商店。导入旧四键或五键备份会保留此存档。 |
 
 建议通过同一静态服务打开客厅与游戏。浏览器按来源（协议、主机和端口）隔离 `localStorage`，切换浏览器、配置文件、端口或 HTTP/HTTPS 都可能看不到原存档。双击 HTML 仍可独立离线游玩，但 `file:` 下各文件可能使用独立存储或无法访问存储，客厅无法跨文件汇总或备份这些数据。启动静态服务也不会自动迁移已有的离线存档。
 
@@ -62,7 +64,6 @@ HtmlGame-repo/
 
 ```bash
 git status
-git add .
+git add <本次修改的具体路径>
 git commit -m "feat(<game>): 简述改动"
-git push
 ```
