@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f1eee8">
 <meta name="description" content="Wingel 游戏客厅 · 收录自制单机 HTML5 小游戏与好友联机桌游。">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>Wingel 游戏客厅 · game.wingel.wang</title>
 <style>
 :root{
@@ -68,7 +68,7 @@ html[data-theme="dusk"]{
 *{box-sizing:border-box;margin:0;padding:0}
 body{
   background:var(--bg);color:var(--ink);font-family:var(--sans);
-  min-height:100dvh;padding:42px 24px 52px;transition:background .25s ease,color .25s ease;
+  min-height:100dvh;padding:28px 24px 52px;transition:background .25s ease,color .25s ease;
   -webkit-font-smoothing:antialiased;
 }
 a{color:inherit;text-decoration:none}
@@ -77,7 +77,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 
 header{
   display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;
-  padding-bottom:26px;border-bottom:1px solid var(--border);
+  padding-bottom:18px;
 }
 .swatches{display:flex;align-items:center;gap:7px;margin-bottom:12px}
 .swatch{
@@ -106,9 +106,43 @@ h1{font-size:clamp(26px,4vw,34px);font-weight:700;letter-spacing:.01em;line-heig
 }
 .home-link:hover{border-color:var(--border-hi);color:var(--ink)}
 
+.records,.record-actions,.record-summary,.backup-actions,.records a,.backup-btn{
+  display:flex;align-items:center;gap:8px;
+}
+.records{
+  justify-content:space-between;background:var(--surface);border:1px solid var(--border);
+  border-radius:15px;padding:4px 6px 4px 16px;min-height:50px;font-size:13px;color:var(--ink2);
+}
+.record-summary{gap:14px}
+.record-summary strong{display:flex;align-items:center;gap:7px;color:var(--ink);font-weight:600}
+.records svg,.backup-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.record-summary svg,.records a{color:var(--accent-soft-ink)}
+.records a{font-weight:600;min-height:40px}
+.records a:hover{text-decoration:underline}
+.backup-btn{
+  justify-content:center;min-height:40px;padding:0 15px;font-size:13px;
+  color:var(--ink2);border-radius:10px;background:var(--surface-2);font-weight:600;
+}
+.backup-btn.primary{background:var(--accent-soft);color:var(--accent-soft-ink)}
+.backup-btn:hover{box-shadow:inset 0 0 0 1px var(--border-hi);color:var(--ink)}
+#notice,.stats{color:var(--accent-soft-ink);font-size:13px;line-height:1.6;margin-top:10px}
+#notice:empty{display:none}
+.stats{display:flex;gap:5px 16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.stats span{display:flex;align-items:baseline;gap:6px}
+.stats b{font-family:var(--mono);font-size:14px}
+.backup-dialog{
+  margin:auto;width:min(440px,calc(100% - 32px));background:var(--surface);color:var(--ink);
+  padding:22px;border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow-hover);
+  font-size:14px;line-height:1.7;
+}
+.backup-dialog::backdrop{background:rgba(24,30,27,.44)}
+.backup-dialog p{color:var(--ink2);margin:10px 0}
+#preview{white-space:pre-line;padding:12px;background:var(--surface-2);border-radius:10px;overflow-wrap:anywhere;font-size:13px}
+.backup-actions{margin-top:18px}
+.backup-actions button{flex:1}
 .grid{
   display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
-  gap:26px;margin-top:32px;
+  gap:24px;margin-top:20px;
 }
 .card{
   background:var(--surface);border:1px solid var(--border);border-radius:22px;overflow:hidden;
@@ -129,7 +163,7 @@ h1{font-size:clamp(26px,4vw,34px);font-weight:700;letter-spacing:.01em;line-heig
 .desc{font-size:13.5px;color:var(--ink2);line-height:1.68;margin-top:8px;flex:1}
 .foot{
   display:flex;justify-content:space-between;align-items:center;gap:12px;
-  margin-top:20px;padding-top:15px;border-top:1px solid var(--border);
+  margin-top:14px;padding-top:12px;border-top:1px solid var(--border);
 }
 .route{font-family:var(--mono);font-size:12px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cta{
@@ -157,10 +191,26 @@ h1{font-size:clamp(26px,4vw,34px);font-weight:700;letter-spacing:.01em;line-heig
 .info-domain{font-family:var(--mono);font-size:12px;color:var(--ink3)}
 
 @media (max-width:640px){
-  body{padding:24px 16px 36px}
-  .grid{grid-template-columns:1fr;gap:18px;margin-top:22px}
+  body{padding:10px 16px 36px}
+  header{gap:12px;padding-bottom:14px}
+  .swatches{gap:0;margin-bottom:5px}
+  .swatch{width:40px;height:40px;background-clip:content-box!important;border:0;padding:11px}
+  .swatch.active{outline:2px solid var(--ink);outline-offset:-7px;transform:none}
+  .swatch:hover{transform:none}
+  .sub{font-size:13px;text-wrap:balance}
+  .controls{width:100%;gap:5px;justify-content:space-between}
+  .pill,.home-link{min-height:40px;padding:0 9px;display:inline-flex;align-items:center}
+  .records{display:block;padding:2px 9px 9px}
+  .record-summary{min-height:42px;justify-content:space-between;gap:4px;font-size:12px}
+  .record-actions .backup-btn{flex:1}
+  .grid{grid-template-columns:minmax(0,1fr);gap:18px;margin-top:16px}
   .thumb{height:168px}
   .body{padding:16px 18px 20px}
+  .info-right{flex-wrap:wrap}
+}
+@media (max-width:370px){
+  .record-summary svg{display:none}
+  .pill,.home-link{font-size:11px;padding:0 6px}
 }
 </style>
 </head>
@@ -193,6 +243,30 @@ h1{font-size:clamp(26px,4vw,34px);font-weight:700;letter-spacing:.01em;line-heig
     </nav>
   </header>
 
+  <section class="records" aria-label="本机战绩与备份">
+    <div class="record-summary">
+      <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v5a6 6 0 0 1-12 0zM6 6H2q0 6 5 6m11-6h4q0 6-5 6m-5 3v5m-4 0h8"/></svg>本机战绩</strong>
+      <span id="overview"></span>
+      <span id="resumes" class="record-actions"></span>
+    </div>
+    <div class="record-actions">
+      <button class="backup-btn primary" id="export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>导出备份</button>
+      <button class="backup-btn" id="import"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>导入备份</button>
+      <input type="file" id="backupFile" accept=".json,application/json" hidden>
+    </div>
+  </section>
+  <p id="notice" role="status"></p>
+  <dialog class="backup-dialog" aria-labelledby="backupTitle">
+    <h2 id="backupTitle">确认导入备份？</h2>
+    <p id="backupDate"></p>
+    <div id="preview"></div>
+    <p>将替换以上项目的完整存档和设置，未列出的项目保持原样。请先关闭其他游戏标签页，以免进度被覆盖。</p>
+    <form method="dialog" class="backup-actions">
+      <button class="backup-btn" autofocus>取消</button>
+      <button class="backup-btn primary" value="restore">确认导入</button>
+    </form>
+  </dialog>
+
   <main class="grid" id="gameGrid"></main>
 
   <footer class="info-bar">
@@ -219,7 +293,6 @@ h1{font-size:clamp(26px,4vw,34px);font-weight:700;letter-spacing:.01em;line-heig
 (() => {
 'use strict';
 
-const THEME_KEY = 'wingel_game_lobby_theme';
 const THEME_NAMES = {
   sage: 'SAGE · 鼠尾草',
   mist: 'MIST · 雾霾蓝',
@@ -378,7 +451,7 @@ const GAMES = [
     tags: [{ text: '单机 · 4 种模式' }, { text: '160Hz · 合成配乐', warm: true }],
     desc: '现代 SRS 规则与 7-Bag，支持马拉松、挖掘 20 层、过载狂热与禅意模式，内置 3 首 Web Audio 实时合成配乐。',
     route: '/tetris/',
-    href: '/tetris/',
+    href: 'tetris/tetris.html',
     cta: '开始游玩 →',
     cover: COVERS.tetris,
   },
@@ -389,7 +462,7 @@ const GAMES = [
     tags: [{ text: '单机 · 4 种模式' }, { text: '无猜 · 双华丽皮肤', warm: true }],
     desc: '莫兰迪玉瓷与精装 Win98 双主题，内置三层纯逻辑无猜求解器与两段式星轨提示，支持六边形蜂窝、无尽爬塔与禅意练习。',
     route: '/minesweeper/',
-    href: '/minesweeper/',
+    href: 'minesweeper/index.html',
     cta: '开始扫雷 →',
     cover: COVERS.minesweeper,
   },
@@ -400,7 +473,7 @@ const GAMES = [
     tags: [{ text: '单机 · 轻肉鸽构筑' }, { text: '16 遗物 · 双首领战', warm: true }],
     desc: '胡桃木与拉丝黄铜实体弹珠台美学，融合打砖块、火/雷/棱镜/重锤四大流派遗物三选一、双系黄金羁绊、上挑弹反与无尽深渊。',
     route: '/brick-rogue/',
-    href: '/brick-rogue/',
+    href: 'brick-rogue/index.html',
     cta: '启动机台 →',
     warmCta: true,
     cover: COVERS.brickrogue,
@@ -424,22 +497,316 @@ const countAll = document.getElementById('countAll');
 const themeName = document.getElementById('themeName');
 countAll.textContent = String(GAMES.length);
 
+// 仅处理本机这四个键。每个游戏的存档是不可拆分的整体，缺少整个键才表示跳过。
+function createLobbyRecords(getStorage) {
+  const themeKey = 'wingel_game_lobby_theme';
+  const games = {
+    tetris: { key: 'tetris_modern_save_v1', name: '方块' },
+    minesweeper: { key: 'minesweeper_deluxe_save_v1', name: '扫雷' },
+    'brick-rogue': { key: 'brick_rogue_save_v1', name: '弹珠台' },
+  };
+  const object = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const bool = v => typeof v === 'boolean';
+  const oneOf = (...values) => v => values.includes(v);
+  const int = (min, max = Number.MAX_SAFE_INTEGER) => v => Number.isSafeInteger(v) && v >= min && v <= max;
+  const count = int(0);
+  const volume = int(0, 100);
+  const theme = oneOf('sage', 'mist', 'dusk');
+  const optional = check => v => v === null || check(v);
+  const subset = schema => v => object(v) && Object.keys(v).every(k => Object.hasOwn(schema, k) && schema[k](v[k]));
+  const exact = schema => v => subset(schema)(v) && Object.keys(v).length === Object.keys(schema).length;
+  const mapOf = (keys, check) => Object.fromEntries(keys.map(k => [k, check]));
+  const unique = (check, limit) => v => Array.isArray(v) && v.length <= limit &&
+    new Set(v).size === v.length && v.every(check);
+
+  const actions = ['left', 'right', 'soft', 'hard', 'cw', 'ccw', 'hold', 'pause', 'restart'];
+  const validCodes = unique(code => typeof code === 'string' && /^[A-Za-z][A-Za-z0-9]{0,38}$/.test(code) &&
+    !Object.hasOwn(Object.prototype, code), 4);
+  function keybinds(v) {
+    if (!exact(mapOf(actions, codes => validCodes(codes) && codes.length > 0))(v)) return false;
+    const all = Object.values(v).flat();
+    return all.length === new Set(all).size;
+  }
+  const tetris = exact({
+    highScore: count, maxLines: count, maxCombo: count, digBestMs: count, overdriveHigh: count, zenLines: count,
+    mode: oneOf('marathon', 'dig', 'overdrive', 'zen'), das: int(80, 250), arr: int(0, 60),
+    softDropFactor: int(2, 20), showGhost: bool, muted: bool, volume, bgmEnabled: bool,
+    bgmTrack: oneOf('korobeiniki', 'neon', 'drift'), bgmVolume: volume,
+    highRefreshMode: bool, performanceMode: bool, keybinds,
+  });
+
+  const cols = int(6, 36), rows = int(6, 24), shape = oneOf('square', 'hex');
+  const custom = v => exact({ cols, rows, mines: int(5) })(v) && v.mines <= Math.floor(v.cols * v.rows * .35);
+  const presets = {
+    classic_easy: [9, 9, 10], classic_medium: [16, 16, 40], classic_hard: [30, 16, 99],
+    hex_easy: [9, 8, 12], hex_medium: [14, 12, 34], hex_hard: [20, 14, 64],
+  };
+  const record = exact({
+    bestTime: optional(int(1)), best3bvs: v => Number.isFinite(v) && v >= 0 && v <= 864, pureWins: count,
+  });
+  const board = exact({
+    mode: oneOf('classic', 'hex', 'zen', 'gauntlet'), diff: oneOf('easy', 'medium', 'hard', 'custom'),
+    shape, zenShape: shape, cols, rows, totalMines: int(5, 302), mines: Array.isArray, cellState: Array.isArray,
+    verifiedNoGuess: bool, elapsedSec: count, clicks: count, bv3: int(1, 864), usedHint: bool,
+    gauntletFloor: int(1), gauntletShields: int(0, 3), gauntletFlawless: int(0, 2),
+    gauntletTotalMinesCleared: count, gauntletFloorTookHit: bool,
+  });
+  function validBoard(r, save) {
+    const n = r.cols * r.rows;
+    if (r.mines.length !== n || r.cellState.length !== n || !r.mines.every(int(0, 1)) ||
+        r.mines.filter(Boolean).length !== r.totalMines || r.bv3 > n - r.totalMines) return false;
+    const expectedShape = r.mode === 'zen' ? r.zenShape : r.mode === 'hex' ? 'hex' : 'square';
+    if (r.shape !== expectedShape) return false;
+    if (r.mode === 'gauntlet') {
+      const level = r.gauntletFloor - 1;
+      if (r.cols !== Math.min(28, 9 + Math.floor(level * 1.45)) ||
+          r.rows !== Math.min(16, 9 + Math.floor(level * .72)) ||
+          r.totalMines !== Math.max(10, Math.round(n * Math.min(.205, .123 + level * .0085)))) return false;
+    } else {
+      const c = r.shape === 'hex' ? save.customHex : save.customSquare;
+      const spec = r.diff === 'custom' ? [c.cols, c.rows, c.mines] :
+        presets[(r.shape === 'hex' ? 'hex_' : 'classic_') + r.diff];
+      if (r.cols !== spec[0] || r.rows !== spec[1] || r.totalMines !== spec[2]) return false;
+    }
+    // 禅意练习触雷后仍为 playing，状态 4 只允许出现在雷格。
+    return r.cellState.every((s, i) => int(0, 3)(s) ? s !== 1 || !r.mines[i] :
+      s === 4 && r.mode === 'zen' && r.mines[i] === 1);
+  }
+  const mines = exact({
+    prefs: exact({
+      skin: oneOf('morandi', 'win98'), palette: theme, vfx: oneOf('luxury', 'light'),
+      fpsMode: oneOf('native', 'eco'), showFps: bool, muted: bool, volume, clickChord: bool,
+      questionMark: bool, noGuess: bool, zoomDelta: int(-3, 4),
+    }),
+    customSquare: custom, customHex: custom, resume: optional(board),
+    stats: exact({
+      totalWins: count, totalGames: count, currentStreak: count, bestStreak: count,
+      gauntletBestFloor: count, gauntletBestMines: count, records: subset(mapOf(Object.keys(presets), record)),
+    }),
+  });
+  const minesweeper = v => mines(v) && v.stats.totalWins <= v.stats.totalGames &&
+    v.stats.currentStreak <= v.stats.bestStreak && v.stats.bestStreak <= v.stats.totalWins &&
+    (!v.resume || validBoard(v.resume, v));
+
+  const relics = [
+    'giant_fireball', 'black_powder', 'ember_spread', 'magma_trail',
+    'chain_lightning', 'static_charge', 'superconductor', 'em_shield',
+    'split_core', 'twin_launch', 'swarm_mult', 'prism_bounce',
+    'heavy_tungsten', 'thruster_slam', 'gold_magnet', 'auto_flippers',
+  ];
+  const synergies = ['syn_plasma', 'syn_meteor', 'syn_railgun', 'syn_pinball'];
+  const codex = [...relics, ...synergies];
+  const checkpoint = exact({
+    cabinetId: oneOf('brass', 'forge', 'tesla'), difficulty: oneOf('normal', 'hard', 'nightmare'),
+    wave: int(1), endless: bool, score: count, gold: count, hearts: int(1, 4), maxHearts: int(2, 4),
+    maxCombo: count, bricksBrokenTotal: count, bossesDefeated: count, widthUpgrades: int(0, 4),
+    relics: subset(mapOf(relics, int(1, 3))), synergies: subset(mapOf(synergies, oneOf(true))),
+  });
+  const brick = exact({
+    settings: exact({
+      quality: oneOf('high', 'smooth'), shake: bool, sound: bool, showFps: bool,
+      bgm: oneOf('parlor', 'clockwork', 'nocturne', 'off'),
+    }),
+    records: exact({ highScore: count, bestWave: count, totalRuns: count, victories: count }),
+    discovered: unique(oneOf(...codex), codex.length), checkpoint: optional(checkpoint),
+  });
+  function brickRogue(v) {
+    if (!brick(v) || v.records.victories > v.records.totalRuns) return false;
+    const c = v.checkpoint;
+    if (!c) return true;
+    // 无尽模式会按波次指数放大首领血量，拒绝会生成 Infinity 的断点。
+    return Number.isFinite(420 * 1.95 * 1.25 ** (c.wave - 10)) &&
+      c.endless === (c.wave > 10) && c.hearts <= c.maxHearts &&
+      c.maxHearts === (c.cabinetId === 'tesla' ? 3 : 4) - Number(c.difficulty === 'nightmare') &&
+      [...Object.keys(c.relics), ...Object.keys(c.synergies)].every(id => v.discovered.includes(id));
+  }
+
+  const checks = {
+    [themeKey]: theme, [games.tetris.key]: tetris, [games.minesweeper.key]: minesweeper,
+    [games['brick-rogue'].key]: brickRogue,
+  };
+  const names = { [themeKey]: '主题' };
+  for (const game of Object.values(games)) names[game.key] = game.name;
+  const encode = (key, value) => key === themeKey ? value : JSON.stringify(value);
+  function read() {
+    const saves = {}, invalid = [];
+    for (const [key, check] of Object.entries(checks)) {
+      let raw;
+      try { raw = getStorage().getItem(key); }
+      catch { return { saves, invalid, denied: true }; }
+      if (raw === null) continue;
+      try {
+        const value = key === themeKey ? raw : JSON.parse(raw);
+        if (check(value)) saves[key] = value;
+        else invalid.push(names[key]);
+      } catch { invalid.push(names[key]); }
+    }
+    return { saves, invalid };
+  }
+  function backup() {
+    const { saves, invalid, denied } = read();
+    if (denied) throw new Error('无法读取本机存档，请检查浏览器存储权限。');
+    if (!saves[themeKey] && !invalid.includes(names[themeKey])) saves[themeKey] = 'sage';
+    if (!Object.keys(saves).length) throw new Error('没有可导出的有效存档。');
+    return { data: { version: 1, exportedAt: new Date().toISOString(), saves }, invalid };
+  }
+  const timestamp = s => typeof s === 'string' && Number.isFinite(Date.parse(s)) && new Date(s).toISOString() === s;
+  const validBackup = exact({ version: oneOf(1), exportedAt: timestamp, saves: subset(checks) });
+  function prepare(text) {
+    let data;
+    try { data = JSON.parse(text); } catch { throw new Error('无法解析 JSON 文件。'); }
+    if (!validBackup(data) || !Object.keys(data.saves).length) throw new Error('备份版本、字段或存档内容无效。');
+    const storage = getStorage();
+    const changes = Object.entries(data.saves).map(([key, value]) =>
+      ({ key, before: storage.getItem(key), after: encode(key, value) }));
+    function restore() {
+      if (changes.some(c => storage.getItem(c.key) !== c.before)) throw new Error('预览后本机存档已变化，请重新导入。');
+      const written = [];
+      try {
+        for (const c of changes) {
+          if (c.before === c.after) continue;
+          storage.setItem(c.key, c.after);
+          written.push(c);
+        }
+      } catch {
+        let failed = false;
+        for (const { key, before } of written.reverse()) {
+          try {
+            if (before === null) storage.removeItem(key);
+            else storage.setItem(key, before);
+          } catch { failed = true; }
+        }
+        throw new Error(failed ? '写入失败，部分存档未能回滚，请检查存储权限。' : '写入失败，已保留原有存档。');
+      }
+    }
+    return { data, restore };
+  }
+  function saveTheme(value) {
+    if (theme(value)) getStorage().setItem(themeKey, value);
+  }
+  return { games, themeKey, codexSize: codex.length, read, backup, prepare, saveTheme };
+}
+
+const records = createLobbyRecords(() => localStorage);
+const notice = document.getElementById('notice');
+const dialog = document.querySelector('.backup-dialog');
+const fileInput = document.getElementById('backupFile');
+let currentSaves = {};
+let pending = null;
+
+function describe(id, saves) {
+  const game = records.games[id];
+  if (!game) return null;
+  const save = saves[game.key];
+  if (!save) return null;
+  if (id === 'tetris') return {
+    stats: [['最高分', save.highScore.toLocaleString()], ['最高连击', save.maxCombo]],
+  };
+  if (id === 'minesweeper') {
+    const times = Object.values(save.stats.records).map(r => r.bestTime).filter(t => t !== null);
+    return {
+      stats: [['爬塔最高', save.stats.gauntletBestFloor + ' 层'], ['最佳用时', times.length ? Math.min(...times) + ' 秒' : '—']],
+      resume: save.resume ? '继续扫雷' : '',
+    };
+  }
+  return {
+    stats: [['最高波次', save.records.bestWave], ['图鉴', save.discovered.length + '/' + records.codexSize]],
+    resume: save.checkpoint ? '可续第 ' + save.checkpoint.wave + ' 波' : '',
+    anchor: save.checkpoint ? '#resume' : '',
+  };
+}
+
+function refresh(message = '') {
+  const { saves, invalid, denied } = records.read();
+  currentSaves = saves;
+  applyTheme(saves[records.themeKey]);
+  const overview = document.getElementById('overview');
+  const resumes = document.getElementById('resumes');
+  resumes.replaceChildren();
+  let count = 0;
+  for (const game of GAMES) {
+    const info = describe(game.id, saves);
+    if (!info) continue;
+    count++;
+    if (!info.resume) continue;
+    const link = document.createElement('a');
+    link.href = game.href + (info.anchor || '');
+    link.textContent = '续玩' + records.games[game.id].name + ' ↗';
+    link.title = info.resume;
+    resumes.append(link);
+  }
+  overview.textContent = denied ? '本机存储不可用' : count ? count + ' 款存档' : '玩一局，留下第一份纪录';
+  notice.textContent = [message, invalid.length ? '已跳过异常数据（' + invalid.join('、') + '）。' : ''].join(' ').trim();
+  renderGames(document.querySelector('.pill.active').dataset.filter);
+}
+
+document.getElementById('export').addEventListener('click', () => {
+  try {
+    const { data } = records.backup();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    a.download = 'wingel-games-' + data.exportedAt.slice(0, 10) + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    refresh('已生成备份，仅包含当前浏览器可读取的有效数据。');
+  } catch (err) { notice.textContent = err.message; }
+});
+
+document.getElementById('import').addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', async () => {
+  const file = fileInput.files[0];
+  fileInput.value = '';
+  if (!file) return;
+  try {
+    if (file.size > 256 * 1024) throw new Error('文件超过 256 KB。');
+    pending = records.prepare(await file.text());
+    const { exportedAt, saves } = pending.data;
+    const lines = [];
+    if (saves[records.themeKey]) lines.push('主题 · ' + THEME_NAMES[saves[records.themeKey]]);
+    for (const [id, game] of Object.entries(records.games)) {
+      const info = describe(id, saves);
+      if (info) lines.push([game.name, ...info.stats.map(pair => pair.join(' ')), info.resume && '可续玩'].filter(Boolean).join(' · '));
+    }
+    document.getElementById('backupDate').textContent = '备份时间 ' + new Date(exportedAt).toLocaleString();
+    document.getElementById('preview').textContent = lines.join('\n');
+    dialog.returnValue = '';
+    dialog.showModal();
+  } catch (err) {
+    pending = null;
+    notice.textContent = '未导入。' + (err instanceof DOMException ? '无法读取文件或存档。' : err.message);
+  }
+});
+dialog.addEventListener('close', () => {
+  const plan = pending;
+  pending = null;
+  if (!plan || dialog.returnValue !== 'restore') return;
+  try {
+    plan.restore();
+    refresh('备份已导入，未列出的存档保持原样。');
+  } catch (err) { refresh(err instanceof DOMException ? '无法访问本机存档。' : err.message); }
+});
+
 function renderGames(filter = 'all') {
   const list = filter === 'all' ? GAMES : GAMES.filter(g => g.category === filter);
-  const cards = list.map(g => `
-    <a class="card" href="${g.href}">
+  const cards = list.map(g => {
+    const info = describe(g.id, currentSaves);
+    const stats = info ? info.stats.map(([label, value]) => `<span>${label}<b>${value}</b></span>`).join('') : '';
+    return `
+    <a class="card" href="${g.href}${info?.anchor || ''}">
       <div class="thumb">${g.cover}</div>
       <div class="body">
         <div class="tags">${g.tags.map(t => `<span class="tag${t.warm ? ' warm' : ''}">${t.text}</span>`).join('')}</div>
         <div class="title">${g.title}</div>
         <div class="desc">${g.desc}</div>
+        ${stats ? `<div class="stats">${stats}</div>` : ''}
         <div class="foot">
           <span class="route">${g.route}</span>
-          <span class="cta${g.warmCta ? ' warm' : ''}">${g.cta}</span>
+          <span class="cta${g.warmCta ? ' warm' : ''}">${info?.resume ? info.resume + ' →' : g.cta}</span>
         </div>
       </div>
     </a>
-  `);
+  `;
+  });
   if (filter === 'all') {
     cards.push(`
       <article class="card soon" aria-label="预留展位">
@@ -457,18 +824,25 @@ function renderGames(filter = 'all') {
 }
 
 function applyTheme(theme) {
-  const safe = THEME_NAMES[theme] ? theme : 'sage';
+  const safe = Object.hasOwn(THEME_NAMES, theme) ? theme : 'sage';
   if (safe === 'sage') document.documentElement.removeAttribute('data-theme');
   else document.documentElement.setAttribute('data-theme', safe);
   themeName.textContent = THEME_NAMES[safe];
   document.querySelectorAll('.swatch').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.theme === safe);
   });
-  try { localStorage.setItem(THEME_KEY, safe); } catch (_) {}
 }
 
 document.querySelectorAll('.swatch').forEach(btn => {
-  btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
+  btn.addEventListener('click', () => {
+    try {
+      records.saveTheme(btn.dataset.theme);
+      refresh();
+    } catch {
+      applyTheme(btn.dataset.theme);
+      notice.textContent = '主题仅在当前页面生效，无法写入本机存储。';
+    }
+  });
 });
 
 document.querySelectorAll('.pill[data-filter]').forEach(btn => {
@@ -479,10 +853,11 @@ document.querySelectorAll('.pill[data-filter]').forEach(btn => {
   });
 });
 
-let savedTheme = 'sage';
-try { savedTheme = localStorage.getItem(THEME_KEY) || 'sage'; } catch (_) {}
-applyTheme(savedTheme);
-renderGames('all');
+window.addEventListener('pageshow', e => { if (e.persisted) refresh(); });
+window.addEventListener('storage', e => {
+  if (!e.key || e.key === records.themeKey || Object.values(records.games).some(g => g.key === e.key)) refresh();
+});
+refresh();
 })();
 </script>
 </body>

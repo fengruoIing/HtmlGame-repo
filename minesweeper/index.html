@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f1eee8">
 <meta name="description" content="典藏扫雷 · Minesweeper Deluxe — 莫兰迪玉瓷与精装 Win98 双华丽皮肤，内置纯逻辑无猜求解器、两段式星轨提示、六边形蜂窝、无尽爬塔与禅意练习。">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <title>典藏扫雷 · Minesweeper Deluxe · Wingel 游戏客厅</title>
 <style>
 /* ============================================================================
@@ -324,6 +324,7 @@ canvas#fxCanvas {
 
 .back-lobby {
   display: inline-flex;
+  min-height: 40px;
   align-items: center;
   gap: 5px;
   padding: 5px 11px;
@@ -1533,6 +1534,22 @@ html[data-skin="win98"] .ms-sheet-card {
   color: var(--ink-muted);
   margin-top: 2px;
 }
+@media (max-width: 640px) {
+  .topbar { padding: 8px 12px; gap: 8px; }
+  .mode-tabs, .util-strip { width: 100%; justify-content: space-between; flex-wrap: wrap; }
+  .mode-tab { flex: 1; padding: 6px 3px; font-size: 12px; }
+  .skin-opt { padding: 4px 6px; font-size: 12px; }
+  .util-strip { gap: 3px; }
+  .palette-dots { padding: 5px; }
+  .hud-bar, .hud-center { gap: 4px; }
+  .counter-box { min-width: 0; padding: 6px 8px; }
+  .hud-action-btn { padding: 0 6px; white-space: nowrap; }
+  .cabinet.zen .counter-icon { display: none; }
+  html[data-skin="win98"] .hud-bar { padding: 6px 4px; }
+  html[data-skin="win98"] .counter-box { min-width: 0; padding: 4px; }
+  html[data-skin="win98"] .counter-val { font-size: 20px; letter-spacing: 1px; }
+  .board-viewport { margin: 0 auto; }
+}
 </style>
 </head>
 <body>
@@ -1660,7 +1677,7 @@ html[data-skin="win98"] .ms-sheet-card {
 <!-- TOP HEADER -->
 <header class="topbar">
   <div class="brand-group">
-    <a class="back-lobby" href="/" title="返回 Wingel 游戏客厅">← 游戏客厅</a>
+    <a class="back-lobby" href="../index.html" aria-label="返回游戏客厅" title="返回 Wingel 游戏客厅">← 游戏客厅</a>
     <div class="brand-title">
       <svg class="brand-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 2Q12 12 22 12Q12 12 12 22Q12 12 2 12Q12 12 12 2Z"/>
@@ -2037,7 +2054,8 @@ function loadStore() {
 function saveStore() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(store));
-  } catch (_) {}
+    return true;
+  } catch (_) { return false; }
 }
 
 /* ============================================================================
@@ -4004,13 +4022,15 @@ function getActiveSpec() {
 
 function computeCellSize() {
   const { cols, rows, shape } = game.topo;
-  const availW = Math.max(420, window.innerWidth - 130);
+  const availW = window.innerWidth <= 640
+    ? window.innerWidth - 110 - (shape === 'hex' ? 24 : 0)
+    : window.innerWidth - 130;
   const availH = Math.max(300, window.innerHeight - 255);
   let base;
   if (shape === 'hex') {
     const rW = availW / ((cols + 0.6) * Math.sqrt(3));
     const rH = availH / ((rows - 1) * 1.5 + 2.2);
-    base = Math.floor(Math.min(28, Math.max(16, Math.min(rW, rH))));
+    base = Math.floor(Math.min(28, Math.max(window.innerWidth <= 640 ? 15 : 16, Math.min(rW, rH))));
     return Math.max(15, Math.min(34, base + store.prefs.zoomDelta * 2));
   }
   const gap = store.prefs.skin === 'win98' ? 2 : 5;
@@ -5247,7 +5267,7 @@ function flushResumeState() {
     gauntletTotalMinesCleared: game.gauntletTotalMinesCleared,
     gauntletFloorTookHit: game.gauntletFloorTookHit
   };
-  saveStore();
+  return saveStore();
 }
 
 function persistResumeState() {
@@ -5259,6 +5279,18 @@ function persistResumeState() {
   resumeSaveTimer = setTimeout(flushResumeState, 600);
 }
 
+document.querySelector('.back-lobby').addEventListener('click', e => {
+  let warning = '';
+  if (game.started && game.status === 'playing' && !flushResumeState()) {
+    warning = '无法保存当前棋盘，离开后本局进度可能丢失。';
+  } else if (game.mode === 'gauntlet' && game.status === 'won') {
+    warning = '尚未进入下一层，离开后本轮爬塔将结束。';
+  }
+  if (warning && !confirm(warning + '仍要返回游戏客厅吗？')) {
+    e.preventDefault();
+    e.currentTarget.blur();
+  }
+});
 window.addEventListener('pagehide', flushResumeState);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) flushResumeState();
@@ -5351,6 +5383,7 @@ function startNewGame(opts = {}) {
 }
 
 function syncToolbarUI() {
+  els.cabinet.classList.toggle('zen', game.mode === 'zen');
   // Mode tabs
   document.querySelectorAll('.mode-tab').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.mode === game.mode);
@@ -5759,6 +5792,7 @@ document.getElementById('btnApplyCustom').addEventListener('click', () => {
 
 // Keyboard Shortcuts (PC Power-User Workflow)
 document.addEventListener('keydown', e => {
+  if (e.target.closest?.('.back-lobby')) return;
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   const anyModalOpen = hasAnyOpenSheet();
   if (e.key === 'Escape') {

@@ -175,7 +175,7 @@ a { color: inherit; text-decoration: none; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 32px;
+  height: 40px;
   padding: 0 8px;
   border-radius: 7px;
   background: linear-gradient(180deg, #3c2a1c 0%, #261a11 100%);
@@ -717,6 +717,10 @@ a { color: inherit; text-decoration: none; }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .modal.compact { width: min(560px, 100%); }
+.modal > .lobby-back { position: relative; z-index: 1; margin-bottom: 12px; }
+@media (min-width: 820px) {
+  .modal:not(.compact) > .lobby-back { position: absolute; top: 22px; left: 22px; }
+}
 
 /* Art-Deco corner flourish brackets inside modals */
 .modal-filigree {
@@ -1217,7 +1221,7 @@ a { color: inherit; text-decoration: none; }
   .cabinet-frame { padding: 8px; gap: 8px; border-radius: 14px; }
   .hud-bar { padding: 8px 8px; gap: 6px; }
   .hud-brand-group { width: 100%; justify-content: space-between; gap: 5px; }
-  .lobby-back { height: 29px; padding: 0 7px; font-size: 11.5px; }
+  .lobby-back { padding: 0 8px; font-size: 12px; }
   .brand-plaque { padding: 3px 9px 4px; }
   .brand-plaque h1 { font-size: 15px; letter-spacing: 0.04em; }
   .hearts-tray { gap: 3px; padding: 0; }
@@ -1266,7 +1270,7 @@ a { color: inherit; text-decoration: none; }
     <!-- SCULPTED TOP SCOREBOARD HEADER -->
     <header class="hud-bar rivet-box">
       <div class="hud-brand-group">
-        <a class="lobby-back" href="../index.html" title="返回 Wingel 游戏客厅">← 客厅</a>
+        <a class="lobby-back" href="../index.html" aria-label="返回游戏客厅" title="返回 Wingel 游戏客厅">← 客厅</a>
         <div class="brand-plaque"><h1>肉鸽弹珠台</h1></div>
         <div class="hearts-tray" id="heartsTray" aria-label="生命值"></div>
       </div>
@@ -4657,7 +4661,28 @@ ui.btnMobileSlam.addEventListener('click', () => triggerSlam());
 ui.btnMobileDash.addEventListener('touchstart', e => { e.preventDefault(); triggerDash(); }, { passive: false });
 ui.btnMobileDash.addEventListener('click', () => triggerDash());
 
+// 全屏选台、选牌和暂停等面板会盖住机台顶栏。
+const lobbyLink = document.querySelector('.lobby-back');
+for (const panel of [ui.ovTitle, ui.ovDraft, ui.ovPause, ui.ovSummary]) {
+  panel.querySelector('.modal').prepend(lobbyLink.cloneNode(true));
+}
+document.addEventListener('click', e => {
+  const link = e.target.closest('.lobby-back');
+  if (!link || !['playing', 'paused', 'draft'].includes(state.phase)) return;
+  if (state.phase === 'playing') togglePause();
+  const cp = saveData.checkpoint;
+  let saved = false;
+  try { saved = cp && localStorage.getItem(SAVE_KEY) === JSON.stringify(saveData); } catch (_) {}
+  const warning = saved && !state.isStarterDraft
+    ? `下次将从第 ${cp.wave} 波存档点开始，未保存的操作会丢失。`
+    : '本次进度尚未保存，离开后会丢失。';
+  if (!confirm(warning + '仍要返回游戏客厅吗？')) {
+    e.preventDefault();
+    link.blur();
+  }
+});
 window.addEventListener('keydown', e => {
+  if (e.target.closest?.('.lobby-back')) return;
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
   if (state.phase === 'playing') {
@@ -4759,6 +4784,16 @@ buildWave(5); // Show iconic Boss + Armored Brick + Bomb formation right behind 
 updateSidebar();
 updateHud();
 openTitle();
+if (location.hash === '#resume' && saveData.checkpoint) {
+  // 手机上选台列表很长，续玩和返回都应在首屏可见。
+  if (matchMedia('(max-width: 680px)').matches) {
+    const actions = document.createElement('div');
+    actions.className = 'modal-actions';
+    actions.append(ui.btnResumeRun);
+    ui.ovTitle.querySelector('.modal-banner').after(actions);
+  }
+  ui.btnResumeRun.focus({ preventScroll: true });
+}
 requestAnimationFrame(loop);
 })();
 </script>

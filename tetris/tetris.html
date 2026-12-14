@@ -98,6 +98,11 @@ body.performance-mode .hero-t{animation:none}
 .app{position:relative;z-index:2;width:min(1046px,100%);height:100dvh;margin:0 auto;
   padding:20px 28px 14px;display:flex;flex-direction:column;gap:14px;min-height:0;touch-action:none;overscroll-behavior:none}
 .topbar{flex:none;min-height:52px;display:flex;align-items:center;gap:24px}
+.back-lobby{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;
+  min-height:40px;min-width:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;
+  color:var(--cyan);background:rgba(60,229,255,.055);font-size:13px;text-decoration:none}
+.back-lobby:hover,.back-lobby:focus-visible{border-color:var(--cyan)}
+.back-lobby svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
 .brand-mark{width:38px;height:38px;flex:none;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:3px;
   filter:drop-shadow(0 0 9px rgba(60,229,255,.36))}
@@ -537,6 +542,8 @@ body[data-state="paused"] .ic-play{display:block}
   html,body{overflow:hidden}
   .app{padding:calc(8px + env(safe-area-inset-top)) 10px 0;gap:6px;height:100dvh}
   .topbar{min-height:40px;gap:10px}
+  .back-lobby{padding:0}
+  .back-lobby span{display:none}
   .brand-mark{width:28px;height:28px;gap:2px}
   .brand-title{font-size:17px;letter-spacing:.14em}
   .brand-slash,.brand-neon{font-size:9px}
@@ -643,6 +650,9 @@ body[data-state="paused"] .ic-play{display:block}
   .primary-btn{height:42px;margin-top:12px}
   .overlay{padding-top:10px;padding-bottom:10px}
 }
+@media (max-width:370px){
+  .brand-slash,.brand-neon,.brand-desc{display:none}
+}
 </style>
 </head>
 <body data-state="ready">
@@ -655,6 +665,9 @@ body[data-state="paused"] .ic-play{display:block}
 
 <div class="app" id="app">
   <header class="topbar">
+    <a class="back-lobby" href="../index.html" aria-label="返回游戏客厅" title="返回游戏客厅">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>客厅</span>
+    </a>
     <div class="brand">
       <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="brand-copy">
@@ -3494,6 +3507,7 @@ class InputManager {
   }
 
   onKeyDown(e) {
+    if (e.target.closest?.('.back-lobby')) return;
     if (this.app.isModalOpen || this.app.bindingCapture) return;
     const code = e.code;
     const action = this.actionMap.get(code) || null;
@@ -4973,6 +4987,14 @@ class App {
   }
 
   bindGlobalEvents() {
+    document.querySelector('.back-lobby').addEventListener('click', e => {
+      if (!['playing', 'clearing', 'paused'].includes(this.engine.state)) return;
+      this.autoPause();
+      if (!confirm('返回游戏客厅？本局会结算纪录，离开后无法继续当前棋盘。')) {
+        e.preventDefault();
+        e.currentTarget.blur();
+      }
+    });
     document.addEventListener('click', e => this.handleClick(e));
     window.addEventListener('keydown', e => this.handleGlobalKey(e), true);
     window.addEventListener('pointerdown', () => this.unlockAudio(), { passive: true, capture: true });
